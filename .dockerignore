@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!requirements.txt
+!pyproject.toml
+!infrastructure/
+!infrastructure/**/*.py
+!tests/
+!tests/**/*.py
+!tests/fixtures/
+!tests/fixtures/*.csv
+!tests/fixtures/demo-*.json

@@ -1,0 +1,4 @@
+timestamp,station_id,demand_mbps,active_users,event_flag,available
+2026-01-01T12:00:00Z,BS-01,115,90,true,true
+2026-01-01T12:00:00Z,BS-02,65,50,true,true
+2026-01-01T12:00:00Z,BS-03,55,40,true,true

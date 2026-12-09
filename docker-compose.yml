@@ -1,0 +1,18 @@
+services:
+  simulator:
+    build:
+      context: .
+      target: infrastructure
+    network_mode: none
+    read_only: true
+    command: ["python", "-B", "-m", "infrastructure.network_simulator", "tests/fixtures", "--final-step-minutes", "5"]
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: infrastructure
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    command: ["python", "-B", "-m", "pytest", "-p", "no:cacheprovider", "-m", "not docker"]

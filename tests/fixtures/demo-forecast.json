@@ -1,0 +1,11 @@
+[
+  {
+    "station_id": "BS-01",
+    "forecast_at": "2026-01-01T11:45:00Z",
+    "horizon_min": 15,
+    "predicted_demand_mbps": 115,
+    "predicted_load_pct": 115,
+    "risk": true,
+    "model_version": "demo"
+  }
+]

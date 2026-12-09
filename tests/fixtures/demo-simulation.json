@@ -1,0 +1,133 @@
+{
+  "transfers": [
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "source_id": "BS-01",
+      "target_id": "BS-02",
+      "mbps": 10.0
+    },
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "source_id": "BS-01",
+      "target_id": "BS-03",
+      "mbps": 10.0
+    }
+  ],
+  "before": [
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "station_id": "BS-01",
+      "demand_mbps": 115.0,
+      "capacity_mbps": 100.0,
+      "served_mbps": 100.0,
+      "unmet_mbps": 15.0,
+      "reserve_mbps": 0.0,
+      "load_pct": 114.99999999999999,
+      "overloaded": true,
+      "risk": true,
+      "available": true,
+      "active_users": 90,
+      "event_flag": true
+    },
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "station_id": "BS-02",
+      "demand_mbps": 65.0,
+      "capacity_mbps": 100.0,
+      "served_mbps": 65.0,
+      "unmet_mbps": 0.0,
+      "reserve_mbps": 35.0,
+      "load_pct": 65.0,
+      "overloaded": false,
+      "risk": false,
+      "available": true,
+      "active_users": 50,
+      "event_flag": true
+    },
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "station_id": "BS-03",
+      "demand_mbps": 55.0,
+      "capacity_mbps": 100.0,
+      "served_mbps": 55.0,
+      "unmet_mbps": 0.0,
+      "reserve_mbps": 45.0,
+      "load_pct": 55.00000000000001,
+      "overloaded": false,
+      "risk": false,
+      "available": true,
+      "active_users": 40,
+      "event_flag": true
+    }
+  ],
+  "after": [
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "station_id": "BS-01",
+      "demand_mbps": 95.0,
+      "capacity_mbps": 100.0,
+      "served_mbps": 95.0,
+      "unmet_mbps": 0.0,
+      "reserve_mbps": 5.0,
+      "load_pct": 95.0,
+      "overloaded": false,
+      "risk": true,
+      "available": true,
+      "active_users": 90,
+      "event_flag": true
+    },
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "station_id": "BS-02",
+      "demand_mbps": 75.0,
+      "capacity_mbps": 100.0,
+      "served_mbps": 75.0,
+      "unmet_mbps": 0.0,
+      "reserve_mbps": 25.0,
+      "load_pct": 75.0,
+      "overloaded": false,
+      "risk": false,
+      "available": true,
+      "active_users": 50,
+      "event_flag": true
+    },
+    {
+      "timestamp": "2026-01-01T12:00:00+00:00",
+      "station_id": "BS-03",
+      "demand_mbps": 65.0,
+      "capacity_mbps": 100.0,
+      "served_mbps": 65.0,
+      "unmet_mbps": 0.0,
+      "reserve_mbps": 35.0,
+      "load_pct": 65.0,
+      "overloaded": false,
+      "risk": false,
+      "available": true,
+      "active_users": 40,
+      "event_flag": true
+    }
+  ],
+  "step_minutes": {
+    "2026-01-01T12:00:00+00:00": 5.0
+  },
+  "unmet_demand": 0.0,
+  "overloaded_station_minutes": 0.0,
+  "warnings": [],
+  "metrics": {
+    "baseline": {
+      "overloaded_station_count": 1,
+      "overloaded_station_minutes": 5.0,
+      "unmet_demand_megabits": 4500.0,
+      "transferred_megabits": 0.0
+    },
+    "optimized": {
+      "overloaded_station_count": 0,
+      "overloaded_station_minutes": 0.0,
+      "unmet_demand_megabits": 0.0,
+      "transferred_megabits": 6000.0
+    },
+    "overloaded_station_minutes_saved": 5.0,
+    "unmet_demand_megabits_saved": 4500.0,
+    "reduction_pct": 100.0
+  }
+}

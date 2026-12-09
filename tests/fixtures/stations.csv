@@ -1,0 +1,4 @@
+station_id,x,y,capacity_mbps
+BS-01,0,0,100
+BS-02,1,1,100
+BS-03,2,2,100
