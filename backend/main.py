@@ -1,0 +1,269 @@
+"""FastAPI application for the Agent Team orchestration API."""
+
+import asyncio
+import csv
+import logging
+import os
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Protocol
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException, status
+
+from backend.database import TaskNotFoundError, TaskStore
+from backend.orchestrator import AgentServices, TaskOrchestrator, classify_task
+from backend.schemas import (
+    Scenario,
+    TaskCreate,
+    TaskResponse,
+    TaskResultResponse,
+)
+from backend.task_tracker import GitVerseTaskTracker
+
+logger = logging.getLogger(__name__)
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_SCENARIOS = (
+    Scenario(
+        id="normal",
+        name="Обычная нагрузка",
+        description="Синтетический сценарий штатной работы сети.",
+    ),
+    Scenario(
+        id="peak",
+        name="Час пик",
+        description="Синтетический сценарий повышенного спроса.",
+    ),
+    Scenario(
+        id="event",
+        name="Массовое мероприятие",
+        description="Синтетический сценарий локального всплеска спроса.",
+    ),
+    Scenario(
+        id="station_failure",
+        name="Отказ станции",
+        description="Синтетический сценарий недоступности станции.",
+    ),
+)
+_SCENARIO_IDS = {scenario.id for scenario in _SCENARIOS}
+
+
+class IssueSource(Protocol):
+    def fetch_open_issues(self, repository_url: str) -> list[dict]: ...
+
+
+def create_app(
+    *,
+    database_path: str | Path | None = None,
+    services: AgentServices | None = None,
+    context_root: str | Path = _REPOSITORY_ROOT,
+    tracker: GitVerseTaskTracker | None = None,
+    repository_url: str | None = None,
+    poll_interval_seconds: int | None = None,
+) -> FastAPI:
+    if poll_interval_seconds is None:
+        poll_interval_seconds = int(
+            os.environ.get("GITVERSE_POLL_INTERVAL_SECONDS", "60")
+        )
+    if poll_interval_seconds < 15:
+        raise ValueError("poll_interval_seconds must be at least 15 seconds")
+    db_path = database_path or os.environ.get(
+        "AGENT_TEAM_DB_PATH", str(Path.home() / ".agent-team" / "tasks.sqlite3")
+    )
+    store = TaskStore(db_path)
+    active_tracker = tracker if tracker is not None else GitVerseTaskTracker.from_environment()
+    tracker_repository = repository_url or os.environ.get("GITVERSE_REPOSITORY_URL")
+    if active_tracker is not None and not tracker_repository:
+        logger.warning(
+            "GitVerse task polling is disabled because GITVERSE_REPOSITORY_URL is unset"
+        )
+        active_tracker = None
+    orchestrator = TaskOrchestrator(
+        store,
+        services or AgentServices(),
+        context_root=context_root,
+        tracker=active_tracker,
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
+        store.initialize()
+        poll_task = None
+        if active_tracker is not None and tracker_repository:
+            poll_task = asyncio.create_task(
+                _poll_issues(
+                    active_tracker,
+                    tracker_repository,
+                    store,
+                    orchestrator,
+                    poll_interval_seconds,
+                )
+            )
+        try:
+            yield
+        finally:
+            if poll_task is not None:
+                poll_task.cancel()
+                try:
+                    await poll_task
+                except asyncio.CancelledError:
+                    pass
+
+    app = FastAPI(
+        title="Agent Team Backend",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.state.store = store
+    app.state.tracker_active = active_tracker is not None
+
+    @app.get("/api/health")
+    def health() -> dict[str, object]:
+        return {"status": "ok", "task_tracker_active": app.state.tracker_active}
+
+    @app.get("/api/scenarios", response_model=list[Scenario])
+    def list_scenarios() -> list[Scenario]:
+        return list(_SCENARIOS)
+
+    @app.get("/api/scenarios/{scenario_id}/stations")
+    def get_scenario_stations(scenario_id: str) -> dict[str, object]:
+        if scenario_id not in _SCENARIO_IDS:
+            raise HTTPException(status_code=404, detail="Scenario not found")
+        root = Path(context_root).resolve()
+        data_dir = root / "data"
+        stations_path = data_dir / "stations.csv"
+        if not stations_path.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail="Station data is not available; provide data/stations.csv",
+            )
+        resolved_stations = stations_path.resolve()
+        if (
+            data_dir.is_symlink()
+            or stations_path.is_symlink()
+            or not resolved_stations.is_relative_to(root)
+        ):
+            raise HTTPException(status_code=503, detail="Station data path is invalid")
+        try:
+            with resolved_stations.open(encoding="utf-8", newline="") as stream:
+                stations = list(csv.DictReader(stream))
+        except (OSError, UnicodeDecodeError, csv.Error) as exc:
+            raise HTTPException(
+                status_code=503, detail="Station data could not be read"
+            ) from exc
+        return {"scenario_id": scenario_id, "stations": stations}
+
+    @app.post(
+        "/api/tasks",
+        response_model=TaskResponse,
+        status_code=status.HTTP_202_ACCEPTED,
+    )
+    def create_task(
+        payload: TaskCreate, background_tasks: BackgroundTasks
+    ) -> TaskResponse:
+        if payload.scenario_id not in _SCENARIO_IDS:
+            raise HTTPException(status_code=422, detail="Unknown scenario_id")
+        task = store.create(payload, classify_task(payload.prompt))
+        if task is None:
+            raise RuntimeError("Task was not persisted")
+        background_tasks.add_task(orchestrator.execute, task.task_id)
+        return task
+
+    @app.get("/api/tasks/{task_id}", response_model=TaskResponse)
+    def get_task(task_id: str) -> TaskResponse:
+        try:
+            return store.get(task_id)
+        except TaskNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Task not found") from exc
+
+    @app.get("/api/tasks/{task_id}/result", response_model=TaskResultResponse)
+    def get_task_result(task_id: str) -> TaskResultResponse:
+        try:
+            result = store.get_result(task_id)
+        except TaskNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Task not found") from exc
+        tests = result.get("tests")
+        review = None
+        if tests is not None:
+            review = {
+                "status": tests.get("review_status"),
+                "summary": tests.get("summary"),
+                "issues": tests.get("issues", []),
+                "evidence": tests.get("evidence", {}),
+            }
+        return TaskResultResponse(
+            analysis=result.get("analysis"),
+            diff=(result.get("ml") or {}).get("diff"),
+            forecast=(result.get("ml") or {}).get("forecast", []),
+            simulation=(tests or {}).get("simulation"),
+            review=review,
+            metrics=(tests or {}).get("metrics")
+            or (result.get("ml") or {}).get("metrics", {}),
+        )
+
+    return app
+
+
+async def _poll_issues(
+    tracker: IssueSource,
+    repository_url: str,
+    store: TaskStore,
+    orchestrator: TaskOrchestrator,
+    interval_seconds: int,
+) -> None:
+    semaphore = asyncio.Semaphore(2)
+    task_runs: set[asyncio.Task] = set()
+
+    async def run_task(task_id: str) -> None:
+        async with semaphore:
+            await asyncio.to_thread(orchestrator.execute, task_id)
+
+    while True:
+        try:
+            task_ids = await asyncio.to_thread(
+                _import_open_issues, tracker, repository_url, store
+            )
+            for task_id in task_ids:
+                task = asyncio.create_task(run_task(task_id))
+                task_runs.add(task)
+                task.add_done_callback(task_runs.discard)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - keep the periodic poller alive
+            logger.error("GitVerse polling failed (%s)", type(exc).__name__)
+        await asyncio.sleep(interval_seconds)
+
+
+def _import_open_issues(
+    tracker: IssueSource,
+    repository_url: str,
+    store: TaskStore,
+) -> list[str]:
+    imported: list[str] = []
+    for issue in tracker.fetch_open_issues(repository_url):
+        if "pull_request" in issue:
+            continue
+        issue_id = issue.get("number", issue.get("index"))
+        title = issue.get("title")
+        body = issue.get("body") or ""
+        if type(issue_id) is not int or not isinstance(title, str) or not title.strip():
+            raise ValueError("GitVerse returned an issue without a valid ID and title")
+        if not isinstance(body, str):
+            raise TypeError(f"GitVerse issue {issue_id} has an invalid body")
+        prompt = f"{title.strip()}\n\n{body.strip()}".strip()[:10_000]
+        payload = TaskCreate(
+            prompt=prompt,
+            scenario_id="normal",
+            repository_url=repository_url,
+        )
+        task = store.create(
+            payload,
+            classify_task(prompt),
+            external_issue_id=str(issue_id),
+        )
+        if task is not None:
+            imported.append(task.task_id)
+    return imported
+
+
+app = create_app()
