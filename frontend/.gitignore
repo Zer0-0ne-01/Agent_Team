@@ -1,7 +1,0 @@
-node_modules/
-dist/
-.work/
-.env.local
-playwright-report/
-test-results/
-*.tsbuildinfo
