@@ -304,19 +304,6 @@ export default function App() {
               </span>
             )}
           </nav>
-          <div className="sidebar-project">
-            <div className="nav-label">СЕТЕВОЙ СТЕНД</div>
-            <div className="project-card">
-              <span className="project-icon">
-                <Network size={19} />
-              </span>
-              <div>
-                <strong>Базовые станции</strong>
-                <small>Учебная модель сети</small>
-              </div>
-              <ChevronRight size={14} />
-            </div>
-          </div>
           {!!tasks.length && (
             <div className="recent-tasks">
               <div className="nav-label">ПОСЛЕДНИЕ ЗАДАЧИ</div>
@@ -361,14 +348,6 @@ export default function App() {
                       ? 'Backend недоступен'
                       : 'Соединение с API'}
               </span>
-            </div>
-            <div className="sidebar-profile">
-              <span>АВ</span>
-              <div>
-                <strong>Сетевой инженер</strong>
-                <small>Agent Team</small>
-              </div>
-              <Radio size={17} />
             </div>
           </div>
         </aside>

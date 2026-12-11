@@ -397,42 +397,8 @@ select {
   text-align: center;
   padding: 1px 4px;
 }
-.sidebar-project,
 .recent-tasks {
   margin-top: 30px;
-}
-.project-card {
-  background: #1e1f23;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 10px;
-  border: 1px solid #2c2d33;
-  border-radius: 7px;
-}
-.project-icon {
-  display: flex;
-  padding: 7px;
-  border-radius: 6px;
-  color: #c6c2e0;
-  background: #32303d;
-}
-.project-card > div {
-  flex: 1;
-}
-.project-card strong {
-  display: block;
-  font-size: 11px;
-  font-weight: 550;
-}
-.project-card small {
-  font-size: 9px;
-  color: #91939f;
-  display: block;
-  margin-top: 5px;
-}
-.project-card > svg {
-  color: #777a86;
 }
 .recent-tasks > a {
   display: grid;
@@ -512,41 +478,6 @@ select {
 }
 .sidebar-source .disconnected {
   color: var(--red);
-}
-.sidebar-profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 17px 4px 20px;
-  border-top: 1px solid #2d2e33;
-}
-.sidebar-profile > span {
-  width: 31px;
-  height: 31px;
-  background: #38323f;
-  border: 1px solid #514659;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  color: #d7c9e6;
-}
-.sidebar-profile > div {
-  flex: 1;
-}
-.sidebar-profile strong {
-  font-size: 10px;
-  font-weight: 550;
-}
-.sidebar-profile small {
-  display: block;
-  color: #898c98;
-  font-size: 9px;
-  margin-top: 4px;
-}
-.sidebar-profile > svg {
-  color: #898b96;
 }
 .workspace {
   margin-left: 236px;
@@ -1978,19 +1909,6 @@ select {
   font-size: 10px;
   margin-top: 10px;
   line-height: 1.7;
-}
-.repository-settings {
-  color: #a9b0c0;
-  border-top: 1px solid #373c47;
-  padding-top: 14px;
-  margin-top: 19px;
-  font-size: 10px;
-}
-.repository-settings summary {
-  margin-bottom: 12px;
-}
-.repository-settings input {
-  margin-bottom: 14px;
 }
 .form-source-note {
   font-size: 10px;

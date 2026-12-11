@@ -17,9 +17,7 @@ export function TaskForm({
       scenarios.some((s) => s.id === 'peak') ? 'peak' : scenarios[0]?.id || '',
     ),
     [horizon, setHorizon] = useState(15);
-  const [repository, setRepository] = useState(''),
-    [branch, setBranch] = useState(''),
-    [submitting, setSubmitting] = useState(false),
+  const [submitting, setSubmitting] = useState(false),
     [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null),
     first = useRef<HTMLTextAreaElement>(null),
@@ -34,7 +32,7 @@ export function TaskForm({
       if (event.key !== 'Tab') return;
       const elements = Array.from(
         root.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]),input,textarea,select,summary,[href]',
+          'button:not([disabled]),input,textarea,select,[href]',
         ) || [],
       ).filter((element) => element.getClientRects().length > 0);
       if (!elements.length) return;
@@ -70,8 +68,6 @@ export function TaskForm({
         prompt: prompt.trim(),
         scenario_id: scenario,
         horizon_min: horizon,
-        ...(repository.trim() ? { repository_url: repository.trim() } : {}),
-        ...(branch.trim() ? { branch: branch.trim() } : {}),
       });
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Не удалось создать задачу');
@@ -174,32 +170,6 @@ export function TaskForm({
           <p className="scenario-description">
             {scenarios.find((s) => s.id === scenario)?.description}
           </p>
-          <details className="repository-settings">
-            <summary>Дополнительно: репозиторий и ветка</summary>
-            <label className="field-label" htmlFor="task-repository">
-              URL репозитория
-            </label>
-            <input
-              id="task-repository"
-              type="url"
-              pattern="https?://.*"
-              placeholder="https://…"
-              value={repository}
-              onChange={(event) => setRepository(event.target.value)}
-              disabled={submitting}
-            />
-            <label className="field-label" htmlFor="task-branch">
-              Ветка
-            </label>
-            <input
-              id="task-branch"
-              maxLength={255}
-              placeholder="Необязательно"
-              value={branch}
-              onChange={(event) => setBranch(event.target.value)}
-              disabled={submitting}
-            />
-          </details>
           <p className="form-source-note">
             {mode === 'demo'
               ? 'Demo: синтетические данные, без запуска агентов.'

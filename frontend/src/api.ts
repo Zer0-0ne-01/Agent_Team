@@ -62,8 +62,6 @@ export function createApiClient(base = import.meta.env.VITE_API_BASE_URL || '/ap
             prompt: input.prompt,
             scenario_id: input.scenario_id,
             horizon_min: input.horizon_min,
-            ...(input.repository_url ? { repository_url: input.repository_url } : {}),
-            ...(input.branch ? { branch: input.branch } : {}),
           }),
           signal,
         }),

@@ -4,8 +4,6 @@ export interface TaskInput {
   prompt: string;
   scenario_id: string;
   horizon_min: number;
-  repository_url?: string;
-  branch?: string;
 }
 export interface Task {
   task_id: string;
