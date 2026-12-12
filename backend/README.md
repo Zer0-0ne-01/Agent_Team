@@ -5,10 +5,11 @@ Analyst → Data Engineer → ML Engineer orchestration.
 
 ## Run locally
 
-From the repository root, install the backend dependencies and start the API:
+From the repository root, install the backend and ML dependencies and start the API:
 
 ```powershell
 python -m pip install -r backend/requirements.txt
+python -m pip install -r ml/requirements.txt
 python -m uvicorn backend.main:app --reload
 ```
 
@@ -31,8 +32,10 @@ until `data/stations.csv` is provided.
 
 ## Agent and infrastructure integration
 
-Inject `AgentServices` when creating the app. Its analyst, data-engineer, and
-ML-engineer callables return the Pydantic contracts in `schemas.py`; the verifier
+Inject `AgentServices` when creating the app. The ML Engineer callable is
+available as `ml.agent.run_ml_engineer`; its training and forecast behavior is
+documented in `ml/README.md`. The analyst and data-engineer callables return the
+Pydantic contracts in `schemas.py`; the verifier
 must run the trusted Sandbox Runner, simulator, and Quality Gate, then return
 their evidence as a `TestResult`. The default app has no configured agents and
 will mark work as failed rather than report a success-shaped placeholder.
