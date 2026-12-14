@@ -1,8 +1,10 @@
-__pycache__/
+п»ї__pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
 venv/
+artifacts/*.joblib
+artifacts/metrics.json
 
-# Исходные реальные данные
+# РСЃС…РѕРґРЅС‹Рµ СЂРµР°Р»СЊРЅС‹Рµ РґР°РЅРЅС‹Рµ
 /real_data/
