@@ -1,0 +1,233 @@
+import { Check, CircleAlert, Download, FileText, ShieldCheck, X } from 'lucide-react';
+import { CodeDiff } from './CodeDiff';
+import { OptimizationResult } from './OptimizationResult';
+import { formatNumber, numberValue, object, strings, taskHref, statusLabel } from '../domain';
+import type { Mode, Task, TaskResult } from '../domain';
+const checkLabels: Record<string, string> = {
+  demand_conservation: 'Сохранение суммарного спроса',
+  capacity_limits: 'Ограничения ёмкости и связей',
+  unavailable_stations: 'Исключение недоступных станций',
+  temporal_split: 'Разбиение без утечки данных',
+};
+const metricLabels: Record<string, string> = {
+  recall: 'Recall перегрузок',
+  precision: 'Precision перегрузок',
+  mae_load_pct: 'MAE нагрузки, п.п.',
+  baseline_mae_load_pct: 'MAE baseline, п.п.',
+  horizon_min: 'Горизонт, мин',
+};
+export function FinalReport({
+  result,
+  mode,
+  task,
+}: {
+  result: TaskResult | null;
+  mode: Mode;
+  task: Task | null;
+}) {
+  const analysis = object(result?.analysis),
+    review = object(result?.review),
+    evidence = object(review.evidence),
+    checks = object(evidence.checks),
+    required = strings(evidence.required_checks);
+  const independent =
+    evidence.independent === true &&
+    required.length > 0 &&
+    required.every((check) => checks[check] === true);
+  const issues = Array.isArray(review.issues) ? review.issues : [],
+    metrics = Object.entries(result?.metrics || {});
+  const reviewNames: Record<string, string> = {
+    approved: 'Одобрено Reviewer',
+    changes_requested: 'Нужны исправления',
+    rejected: 'Отклонено Reviewer',
+  };
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ mode, synthetic_data: true, task, result }, null, 2)], {
+        type: 'application/json',
+      }),
+    );
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `report-${task?.task_id || 'task'}.json`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <div className="report">
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">РЕЗУЛЬТАТ РАБОТЫ КОМАНДЫ</div>
+          <h1>Итоговый отчёт</h1>
+          <p>
+            {task
+              ? `${task.task_id} · ${statusLabel(task.status)}`
+              : 'Выберите задачу для просмотра отчёта'}
+          </p>
+        </div>
+        <button className="button secondary" onClick={download} disabled={!task}>
+          <Download size={16} />
+          Скачать JSON
+        </button>
+      </div>
+      {mode === 'demo' && (
+        <div className="notice demo-notice">
+          <CircleAlert size={18} />
+          <span>
+            <strong>Демонстрационный отчёт.</strong> Агенты не запускались. Все данные
+            синтетические, метрики иллюстративные.
+          </span>
+        </div>
+      )}
+      {task?.error && (
+        <div className="notice error-notice" role="alert">
+          <CircleAlert size={18} />
+          <span>{task.error}</span>
+        </div>
+      )}
+      <div className="report-top">
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">DATA ANALYST</div>
+              <h2>Выводы анализа</h2>
+            </div>
+            <FileText size={19} />
+          </div>
+          <p className="report-summary">
+            {typeof analysis.summary === 'string'
+              ? analysis.summary
+              : 'Выводы анализа ещё не получены.'}
+          </p>
+          {strings(analysis.findings).length > 0 && (
+            <ul className="findings">
+              {strings(analysis.findings).map((text, index) => (
+                <li key={index}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {strings(analysis.risks).map((risk, index) => (
+            <p key={index} className="report-limitation">
+              <CircleAlert size={15} />
+              {risk}
+            </p>
+          ))}
+        </section>
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">QUALITY GATE</div>
+              <h2>Проверка результата</h2>
+            </div>
+            <ShieldCheck size={20} />
+          </div>
+          <span
+            className={`review-verdict ${review.status === 'approved' ? 'approved' : 'pending'}`}
+          >
+            {reviewNames[String(review.status)] || 'Вердикт ещё не получен'}
+          </span>
+          <p className="report-summary">
+            {typeof review.summary === 'string'
+              ? review.summary
+              : 'Runner и Reviewer передадут результаты по завершении этапа.'}
+          </p>
+          {!independent && <p className="panel-note">Нет данных независимой проверки</p>}
+          {Object.entries(checks).map(([name, value]) => (
+            <div className="check-row" key={name}>
+              {value === true ? (
+                <Check size={16} className="text-normal" />
+              ) : value === false ? (
+                <X size={16} className="text-overload" />
+              ) : (
+                <CircleAlert size={16} />
+              )}
+              <span>{checkLabels[name] || name}</span>
+              <small>
+                {value === true ? 'Пройдено' : value === false ? 'Ошибка' : 'Неизвестно'}
+              </small>
+            </div>
+          ))}
+          {issues.map((issue, index) => (
+            <div className="inline-warning" key={index}>
+              <CircleAlert size={15} />
+              <span>{typeof issue === 'string' ? issue : JSON.stringify(issue)}</span>
+            </div>
+          ))}
+          {Object.keys(evidence).length > 0 && (
+            <details className="evidence">
+              <summary>Доказательства проверки</summary>
+              <pre>{JSON.stringify(evidence, null, 2)}</pre>
+            </details>
+          )}
+        </section>
+      </div>
+      <section className="panel metrics-panel">
+        <div className="panel-heading">
+          <div>
+            <div className="eyebrow">
+              {mode === 'demo' ? 'ИЛЛЮСТРАТИВНЫЕ ЗНАЧЕНИЯ' : 'ЗНАЧЕНИЯ ИЗ BACKEND'}
+            </div>
+            <h2>Метрики модели</h2>
+          </div>
+          <span className="quiet-badge">{mode === 'demo' ? 'DEMO' : 'API'}</span>
+        </div>
+        {metrics.length ? (
+          <div className="metric-grid">
+            {metrics.map(([key, value]) => {
+              const numeric = numberValue(value),
+                ratio =
+                  ['recall', 'precision'].includes(key) &&
+                  numeric !== null &&
+                  numeric >= 0 &&
+                  numeric <= 1;
+              return (
+                <div key={key}>
+                  <span>{metricLabels[key] || key}</span>
+                  <strong>
+                    {ratio
+                      ? `${formatNumber(numeric! * 100, 1)}%`
+                      : numeric !== null
+                        ? formatNumber(numeric, 2)
+                        : typeof value === 'string'
+                          ? value
+                          : '—'}
+                  </strong>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="panel-note">
+            Метрики ещё не переданы. Целевые показатели ТЗ не заменяют фактический результат.
+          </p>
+        )}
+      </section>
+      <OptimizationResult simulation={result?.simulation} />
+      <CodeDiff diff={result?.diff} />
+      {strings(analysis.plan).length > 0 && (
+        <details className="panel evidence">
+          <summary>План Analyst и критерии приёмки</summary>
+          <ol>
+            {strings(analysis.plan).map((step, index) => (
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
+          <ul>
+            {strings(analysis.acceptance_criteria).map((criterion, index) => (
+              <li key={index}>{criterion}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {task && (
+        <footer className="report-footer">
+          <span>Синтетические данные · Упрощённая модель сети</span>
+          <a href={taskHref(mode, task.task_id)}>Вернуться к задаче →</a>
+        </footer>
+      )}
+    </div>
+  );
+}
