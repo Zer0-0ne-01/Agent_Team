@@ -1,0 +1,302 @@
+{
+  "status": "changes_requested",
+  "iterations": 2,
+  "trace": [
+    {
+      "iteration": 0,
+      "patch_summary": "fixture with leakage",
+      "review": {
+        "status": "changes_requested",
+        "issues": [
+          {
+            "file": "runner",
+            "severity": "high",
+            "description": "Нет подтверждённого фактического запуска в изоляции."
+          },
+          {
+            "file": "runner",
+            "severity": "high",
+            "description": "Runner завершился с кодом 1."
+          },
+          {
+            "file": "features.py",
+            "severity": "high",
+            "description": "no_time_leakage: AssertionError: lag/rolling includes unavailable data"
+          },
+          {
+            "file": "reviewer",
+            "severity": "high",
+            "description": "Демонстрационный ответ не заменяет реальный вызов LLM."
+          }
+        ],
+        "required_changes": [
+          "runner: Нет подтверждённого фактического запуска в изоляции.",
+          "runner: Runner завершился с кодом 1.",
+          "features.py: no_time_leakage: AssertionError: lag/rolling includes unavailable data",
+          "reviewer: Демонстрационный ответ не заменяет реальный вызов LLM."
+        ],
+        "evidence": {
+          "run_id": "demo-1",
+          "execution": "trusted_demo",
+          "actual_run": true,
+          "diff_sha256": "5e91ede6ca52c68a3d38a03f7cb338c71213d4f1db391947a298164db9cf56dc",
+          "exit_code": 1,
+          "checks": [
+            {
+              "name": "missing_values",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.01320000046689529
+            },
+            {
+              "name": "duplicates",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.007610999091411941
+            },
+            {
+              "name": "units",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.004076000550412573
+            },
+            {
+              "name": "time_sort",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.008222999895224348
+            },
+            {
+              "name": "no_time_leakage",
+              "passed": false,
+              "file": "features.py",
+              "detail": "AssertionError: lag/rolling includes unavailable data",
+              "elapsed_ms": 0.009884999599307775
+            },
+            {
+              "name": "baseline",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.004376999640953727
+            },
+            {
+              "name": "forecast_15",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.013779999790131114
+            },
+            {
+              "name": "forecast_30",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.00941399957810063
+            },
+            {
+              "name": "forecast_60",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.007390999599010684
+            },
+            {
+              "name": "peak",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.006940999810467474
+            },
+            {
+              "name": "event",
+              "passed": true,
+              "file": "events.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.08919399988371879
+            },
+            {
+              "name": "station_failure",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.026138999601243995
+            },
+            {
+              "name": "no_reserve",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.005638999937218614
+            },
+            {
+              "name": "demand_conservation",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.01699499989626929
+            },
+            {
+              "name": "capacity_and_links",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.012598999092006125
+            }
+          ],
+          "metrics": {},
+          "artifacts": [],
+          "llm_mode": "demo",
+          "llm_status": "approved",
+          "llm_issues": []
+        }
+      }
+    },
+    {
+      "iteration": 1,
+      "patch_summary": "fixture corrected",
+      "review": {
+        "status": "changes_requested",
+        "issues": [
+          {
+            "file": "runner",
+            "severity": "high",
+            "description": "Нет подтверждённого фактического запуска в изоляции."
+          },
+          {
+            "file": "reviewer",
+            "severity": "high",
+            "description": "Демонстрационный ответ не заменяет реальный вызов LLM."
+          }
+        ],
+        "required_changes": [
+          "runner: Нет подтверждённого фактического запуска в изоляции.",
+          "reviewer: Демонстрационный ответ не заменяет реальный вызов LLM."
+        ],
+        "evidence": {
+          "run_id": "demo-2",
+          "execution": "trusted_demo",
+          "actual_run": true,
+          "diff_sha256": "a898729521431a87ba23789fd1349ab74e19333df35a7c42d4364287dff7f725",
+          "exit_code": 0,
+          "checks": [
+            {
+              "name": "missing_values",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.008814000466372818
+            },
+            {
+              "name": "duplicates",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.006509999366244301
+            },
+            {
+              "name": "units",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.0037659992813132703
+            },
+            {
+              "name": "time_sort",
+              "passed": true,
+              "file": "data.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.007851000191294588
+            },
+            {
+              "name": "no_time_leakage",
+              "passed": true,
+              "file": "features.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.028202999601489864
+            },
+            {
+              "name": "baseline",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.003155000740662217
+            },
+            {
+              "name": "forecast_15",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.01158700069936458
+            },
+            {
+              "name": "forecast_30",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.008261999028036371
+            },
+            {
+              "name": "forecast_60",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.0068209992605261505
+            },
+            {
+              "name": "peak",
+              "passed": true,
+              "file": "model.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.02742099968600087
+            },
+            {
+              "name": "event",
+              "passed": true,
+              "file": "events.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.01970999983313959
+            },
+            {
+              "name": "station_failure",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.0063490006141364574
+            },
+            {
+              "name": "no_reserve",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.005018000592826866
+            },
+            {
+              "name": "demand_conservation",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.014341001588036306
+            },
+            {
+              "name": "capacity_and_links",
+              "passed": true,
+              "file": "simulator.py",
+              "detail": "assertions passed",
+              "elapsed_ms": 0.011438000001362525
+            }
+          ],
+          "metrics": {},
+          "artifacts": [],
+          "llm_mode": "demo",
+          "llm_status": "approved",
+          "llm_issues": []
+        }
+      }
+    }
+  ]
+}

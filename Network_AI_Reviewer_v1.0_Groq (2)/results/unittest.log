@@ -1,0 +1,58 @@
+test_429_then_ok (test_groq.GroqTests.test_429_then_ok) ... ok
+test_all_mutations_detected (test_groq.GroqTests.test_all_mutations_detected) ... ok
+test_auth_no_retry (test_groq.GroqTests.test_auth_no_retry) ... ok
+test_budget (test_groq.GroqTests.test_budget) ... ok
+test_error_on_incomplete (test_groq.GroqTests.test_error_on_incomplete) ... ok
+test_mock_live_workflow_complete (test_groq.GroqTests.test_mock_live_workflow_complete) ... 1/15 missing_values: tests=True, llm=True
+2/15 duplicates: tests=True, llm=True
+3/15 units: tests=True, llm=True
+4/15 time_sort: tests=True, llm=True
+5/15 no_time_leakage: tests=True, llm=True
+6/15 baseline: tests=True, llm=True
+7/15 forecast_15: tests=True, llm=True
+8/15 forecast_30: tests=True, llm=True
+9/15 forecast_60: tests=True, llm=True
+10/15 peak: tests=True, llm=True
+11/15 event: tests=True, llm=True
+12/15 station_failure: tests=True, llm=True
+13/15 no_reserve: tests=True, llm=True
+14/15 demand_conservation: tests=True, llm=True
+15/15 revision_after_review: tests=True, llm=True
+ok
+test_network_retry (test_groq.GroqTests.test_network_retry) ... ok
+test_partial_live_failure (test_groq.GroqTests.test_partial_live_failure) ... 1/15 missing_values: tests=True, llm=False
+ok
+test_request_and_telemetry (test_groq.GroqTests.test_request_and_telemetry) ... ok
+test_schema_invalid (test_groq.GroqTests.test_schema_invalid) ... ok
+test_secret_load_local (test_groq.GroqTests.test_secret_load_local) ... ok
+test_conflicting (test_metrics_events.EventsTests.test_conflicting) ... ok
+test_unknown_station (test_metrics_events.EventsTests.test_unknown_station) ... ok
+test_valid (test_metrics_events.EventsTests.test_valid) ... ok
+test_disjoint (test_metrics_events.HoldoutTests.test_disjoint) ... ok
+test_overlap (test_metrics_events.HoldoutTests.test_overlap) ... ok
+test_confusion (test_metrics_events.MetricsTests.test_confusion) ... ok
+test_simulation (test_metrics_events.MetricsTests.test_simulation) ... ok
+test_undefined (test_metrics_events.MetricsTests.test_undefined) ... ok
+test_runner_not_called_for_bad_path (test_reviewer.PreflightTests.test_runner_not_called_for_bad_path) ... ok
+test_bad_exit (test_reviewer.ReviewerTests.test_bad_exit) ... ok
+test_duplicate_check (test_reviewer.ReviewerTests.test_duplicate_check) ... ok
+test_failed_mandatory (test_reviewer.ReviewerTests.test_failed_mandatory) ... ok
+test_invalid_llm (test_reviewer.ReviewerTests.test_invalid_llm) ... ok
+test_llm_finding (test_reviewer.ReviewerTests.test_llm_finding) ... ok
+test_missing_check (test_reviewer.ReviewerTests.test_missing_check) ... ok
+test_missing_metrics (test_reviewer.ReviewerTests.test_missing_metrics) ... ok
+test_no_actual_run (test_reviewer.ReviewerTests.test_no_actual_run) ... ok
+test_no_false_approval_on_demo (test_reviewer.ReviewerTests.test_no_false_approval_on_demo) ... ok
+test_no_llm (test_reviewer.ReviewerTests.test_no_llm) ... ok
+test_not_isolated (test_reviewer.ReviewerTests.test_not_isolated) ... ok
+test_pass_control_flow (test_reviewer.ReviewerTests.test_pass_control_flow) ... ok
+test_protected (test_reviewer.ReviewerTests.test_protected) ... ok
+test_repair (test_reviewer.ReviewerTests.test_repair) ... ok
+test_stub (test_reviewer.ReviewerTests.test_stub) ... ok
+test_unauthorized (test_reviewer.ReviewerTests.test_unauthorized) ... ok
+test_wrong_hash (test_reviewer.ReviewerTests.test_wrong_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.057s
+
+OK

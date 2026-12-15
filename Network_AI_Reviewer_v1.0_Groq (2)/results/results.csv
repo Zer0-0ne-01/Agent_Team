@@ -1,0 +1,16 @@
+task,passed,detail,iterations,elapsed_ms
+missing_values,True,assertions passed,1,0.04105200059711933
+duplicates,True,assertions passed,1,0.012799000614904799
+units,True,assertions passed,1,0.005248000888968818
+time_sort,True,assertions passed,1,0.009744000635691918
+no_time_leakage,True,assertions passed,1,0.017885999113786966
+baseline,True,assertions passed,1,0.004376999640953727
+forecast_15,True,assertions passed,1,0.026679999791667797
+forecast_30,True,assertions passed,1,0.013250000847619958
+forecast_60,True,assertions passed,1,0.009644998499425128
+peak,True,assertions passed,1,0.007030999768176116
+event,True,assertions passed,1,0.020800998754566535
+station_failure,True,assertions passed,1,0.011317000826238655
+no_reserve,True,assertions passed,1,0.007791999451001175
+demand_conservation,True,assertions passed; capacity_and_links: assertions passed,1,1.0375080000812886
+revision_after_review,True,first defect rejected; corrected fixture passes all deterministic checks; live approval withheld,2,0.9082140004466055

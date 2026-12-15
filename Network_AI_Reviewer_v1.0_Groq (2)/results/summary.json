@@ -1,0 +1,211 @@
+{
+  "mode": "trusted_reference_demo",
+  "task_count": 15,
+  "passed": 15,
+  "elapsed_ms": 2.133343999958015,
+  "forecast_fixture": {
+    "model": {
+      "threshold_pct": 100,
+      "by_horizon": {
+        "15": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "tn": 1,
+          "absolute_error": 60.000000000000014,
+          "n": 4,
+          "recall": 0.5,
+          "precision": 0.5,
+          "mae_load_pct": 15.000000000000004,
+          "false_alarm_rate": 0.5
+        },
+        "30": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "tn": 1,
+          "absolute_error": 60.000000000000014,
+          "n": 4,
+          "recall": 0.5,
+          "precision": 0.5,
+          "mae_load_pct": 15.000000000000004,
+          "false_alarm_rate": 0.5
+        },
+        "60": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "tn": 1,
+          "absolute_error": 60.000000000000014,
+          "n": 4,
+          "recall": 0.5,
+          "precision": 0.5,
+          "mae_load_pct": 15.000000000000004,
+          "false_alarm_rate": 0.5
+        }
+      }
+    },
+    "baseline": {
+      "threshold_pct": 100,
+      "by_horizon": {
+        "15": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "tn": 1,
+          "absolute_error": 60.0,
+          "n": 4,
+          "recall": 0.5,
+          "precision": 0.5,
+          "mae_load_pct": 15.0,
+          "false_alarm_rate": 0.5
+        },
+        "30": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "tn": 1,
+          "absolute_error": 60.0,
+          "n": 4,
+          "recall": 0.5,
+          "precision": 0.5,
+          "mae_load_pct": 15.0,
+          "false_alarm_rate": 0.5
+        },
+        "60": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "tn": 1,
+          "absolute_error": 60.0,
+          "n": 4,
+          "recall": 0.5,
+          "precision": 0.5,
+          "mae_load_pct": 15.0,
+          "false_alarm_rate": 0.5
+        }
+      }
+    },
+    "mae_improvement_pct_points": {
+      "15": -3.552713678800501e-15,
+      "30": -3.552713678800501e-15,
+      "60": -3.552713678800501e-15
+    },
+    "true_target_warning_lead_minutes": 15
+  },
+  "simulation_fixture": {
+    "before_overloaded_station_minutes": 5.0,
+    "after_overloaded_station_minutes": 0.0,
+    "reduction": 1.0,
+    "before_unmet_mbps_minutes": 250.0,
+    "after_unmet_mbps_minutes": 0.0
+  },
+  "raw_checks": [
+    {
+      "name": "missing_values",
+      "passed": true,
+      "file": "data.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.04105200059711933
+    },
+    {
+      "name": "duplicates",
+      "passed": true,
+      "file": "data.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.012799000614904799
+    },
+    {
+      "name": "units",
+      "passed": true,
+      "file": "data.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.005248000888968818
+    },
+    {
+      "name": "time_sort",
+      "passed": true,
+      "file": "data.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.009744000635691918
+    },
+    {
+      "name": "no_time_leakage",
+      "passed": true,
+      "file": "features.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.017885999113786966
+    },
+    {
+      "name": "baseline",
+      "passed": true,
+      "file": "model.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.004376999640953727
+    },
+    {
+      "name": "forecast_15",
+      "passed": true,
+      "file": "model.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.026679999791667797
+    },
+    {
+      "name": "forecast_30",
+      "passed": true,
+      "file": "model.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.013250000847619958
+    },
+    {
+      "name": "forecast_60",
+      "passed": true,
+      "file": "model.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.009644998499425128
+    },
+    {
+      "name": "peak",
+      "passed": true,
+      "file": "model.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.007030999768176116
+    },
+    {
+      "name": "event",
+      "passed": true,
+      "file": "events.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.020800998754566535
+    },
+    {
+      "name": "station_failure",
+      "passed": true,
+      "file": "simulator.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.011317000826238655
+    },
+    {
+      "name": "no_reserve",
+      "passed": true,
+      "file": "simulator.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.007791999451001175
+    },
+    {
+      "name": "demand_conservation",
+      "passed": true,
+      "file": "simulator.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 0.023085000066203065
+    },
+    {
+      "name": "capacity_and_links",
+      "passed": true,
+      "file": "simulator.py",
+      "detail": "assertions passed",
+      "elapsed_ms": 1.0144230000150856
+    }
+  ],
+  "live_approval": false
+}

@@ -1,0 +1,7 @@
+{
+  "mode": "offline_mutation_test",
+  "tasks": 15,
+  "passed": 15,
+  "production_approval": false,
+  "llm_mode": "stub"
+}
