@@ -1,0 +1,67 @@
+{
+  "model_version": "1.0.0",
+  "horizon_min": 15,
+  "selected_model": "hist_gradient_boosting",
+  "selection_rule": "candidate selected only when validation MAE is lower than baseline MAE",
+  "validation": {
+    "candidate": {
+      "mae_mbps": 15.995268,
+      "rmse_mbps": 20.794144,
+      "overload_precision": 0.867782,
+      "overload_recall": 0.863447,
+      "warning_threshold_load_pct": 85.0,
+      "overload_threshold_load_pct": 100.0,
+      "sample_count": 12490,
+      "overload_true_positive": 1037,
+      "overload_false_positive": 158,
+      "overload_false_negative": 164
+    },
+    "baseline": {
+      "mae_mbps": 21.929832,
+      "rmse_mbps": 29.220945,
+      "overload_precision": 0.819317,
+      "overload_recall": 0.819317,
+      "warning_threshold_load_pct": 85.0,
+      "overload_threshold_load_pct": 100.0,
+      "sample_count": 12490,
+      "overload_true_positive": 984,
+      "overload_false_positive": 217,
+      "overload_false_negative": 217
+    }
+  },
+  "test": {
+    "selected": {
+      "mae_mbps": 16.707392,
+      "rmse_mbps": 21.726711,
+      "overload_precision": 0.884919,
+      "overload_recall": 0.88725,
+      "warning_threshold_load_pct": 85.0,
+      "overload_threshold_load_pct": 100.0,
+      "sample_count": 12530,
+      "overload_true_positive": 1684,
+      "overload_false_positive": 219,
+      "overload_false_negative": 214
+    },
+    "baseline": {
+      "mae_mbps": 23.618446,
+      "rmse_mbps": 31.512864,
+      "overload_precision": 0.842993,
+      "overload_recall": 0.842993,
+      "warning_threshold_load_pct": 85.0,
+      "overload_threshold_load_pct": 100.0,
+      "sample_count": 12530,
+      "overload_true_positive": 1600,
+      "overload_false_positive": 298,
+      "overload_false_negative": 298
+    }
+  },
+  "split": {
+    "train_start": "2026-01-01T23:55:00+00:00",
+    "train_end": "2026-01-22T06:40:00+00:00",
+    "validation_start": "2026-01-22T07:00:00+00:00",
+    "validation_end": "2026-01-26T15:00:00+00:00",
+    "test_start": "2026-01-26T15:20:00+00:00",
+    "test_end": "2026-01-30T23:40:00+00:00",
+    "purge_gap_steps": 3
+  }
+}

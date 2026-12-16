@@ -5,11 +5,12 @@ Analyst → Data Engineer → ML Engineer orchestration.
 
 ## Run locally
 
-From the repository root, install the backend dependencies and generate the
-network dataset before starting the API:
+From the repository root, install the backend and ML dependencies, generate
+the network dataset, and start the API:
 
 ```powershell
 python -m pip install -r backend/requirements.txt
+python -m pip install -r ml/requirements.txt
 python -m backend.synthetic_data --output-dir data --seed 2026 --stations 10 --days 30
 python -m uvicorn backend.main:app --reload
 ```
@@ -83,8 +84,10 @@ of real-network performance.
 
 ## Agent and infrastructure integration
 
-Inject `AgentServices` when creating the app. Its analyst, data-engineer, and
-ML-engineer callables return the Pydantic contracts in `schemas.py`; the verifier
+Inject `AgentServices` when creating the app. The ML Engineer callable is
+available as `ml.agent.run_ml_engineer`; its training and forecast behavior is
+documented in `ml/README.md`. The analyst and data-engineer callables return the
+Pydantic contracts in `schemas.py`; the verifier
 must run the trusted Sandbox Runner, simulator, and Quality Gate, then return
 their evidence as a `TestResult`. The default app has no configured agents and
 will mark work as failed rather than report a success-shaped placeholder.
@@ -112,10 +115,12 @@ the configured repository once credentials are available before enabling polling
 
 This MVP API is intended for a trusted local/demo environment; it does not
 provide user authentication or authorization and must not be exposed publicly.
-No LLM provider adapter, container-backed Sandbox Runner, or frontend is
-included in this checkout. Consequently the API deliberately does not claim
-live-agent execution or approve generated code by default. Configure trusted
-services only after an isolated Runner and independent tests are available.
+The ML Engineer adapter can request optional LLM code proposals when configured;
+Analyst/Reviewer providers, a container-backed Sandbox Runner, and a frontend
+are not included in this checkout. Proposed source remains untrusted, and the
+API does not claim live-agent execution or approve code by default. Configure
+trusted services only after an isolated Runner and independent tests are
+available.
 
 GitVerse polling/publishing is implemented but was not verified against an
 authenticated live repository. Credentials and a repository label must be

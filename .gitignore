@@ -1,0 +1,10 @@
+﻿__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+artifacts/*.joblib
+artifacts/metrics.json
+
+# Исходные реальные данные
+/real_data/
