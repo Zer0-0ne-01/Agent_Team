@@ -128,6 +128,8 @@ class Task(BaseModel):
     iteration: int
     error: str | None
     classification: TaskClassification
+    input: TaskCreate | None = None
+    execution_kind: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -136,9 +138,13 @@ TaskResponse = Task
 
 
 class TaskResultResponse(BaseModel):
+    execution_kind: str | None = None
+    provenance: dict[str, Any] | None = None
+    history: list[dict[str, Any]] = Field(default_factory=list)
     analysis: dict[str, Any] | None = None
     diff: str | None = None
     forecast: list[dict[str, Any]] = Field(default_factory=list)
     simulation: dict[str, Any] | None = None
     review: dict[str, Any] | None = None
     metrics: dict[str, float | int | str | None] = Field(default_factory=dict)
+

@@ -11,6 +11,7 @@ from typing import Protocol
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 
+from backend.csv_pipeline import CsvTaskRunner, read_csv_file
 from backend.database import TaskNotFoundError, TaskStore
 from backend.orchestrator import AgentServices, TaskOrchestrator, classify_task
 from backend.schemas import (
@@ -60,6 +61,7 @@ def create_app(
     tracker: GitVerseTaskTracker | None = None,
     repository_url: str | None = None,
     poll_interval_seconds: int | None = None,
+    execution_mode: str | None = None,
 ) -> FastAPI:
     if poll_interval_seconds is None:
         poll_interval_seconds = int(
@@ -71,7 +73,13 @@ def create_app(
         "AGENT_TEAM_DB_PATH", str(Path.home() / ".agent-team" / "tasks.sqlite3")
     )
     store = TaskStore(db_path)
+    mode = execution_mode or ("agents" if services is not None else os.environ.get("AGENT_TEAM_EXECUTION_MODE", "csv"))
+    if mode not in {"csv", "agents"}:
+        raise ValueError("execution_mode must be csv or agents")
+    csv_runner = CsvTaskRunner(store, Path(context_root))
     active_tracker = tracker if tracker is not None else GitVerseTaskTracker.from_environment()
+    if mode == "csv":
+        active_tracker = None
     tracker_repository = repository_url or os.environ.get("GITVERSE_REPOSITORY_URL")
     if active_tracker is not None and not tracker_repository:
         logger.warning(
@@ -119,7 +127,7 @@ def create_app(
 
     @app.get("/api/health")
     def health() -> dict[str, object]:
-        return {"status": "ok", "task_tracker_active": app.state.tracker_active}
+        return {"status": "ok", "task_tracker_active": app.state.tracker_active, "execution_kind": mode}
 
     @app.get("/api/scenarios", response_model=list[Scenario])
     def list_scenarios() -> list[Scenario]:
@@ -151,7 +159,13 @@ def create_app(
             raise HTTPException(
                 status_code=503, detail="Station data could not be read"
             ) from exc
-        return {"scenario_id": scenario_id, "stations": stations}
+        links = []
+        if (data_dir / "links.csv").exists():
+            try:
+                links, _ = read_csv_file(data_dir, "links.csv")
+            except (OSError, ValueError, UnicodeError, csv.Error) as exc:
+                raise HTTPException(status_code=503, detail="Link data could not be read") from exc
+        return {"scenario_id": scenario_id, "stations": stations, "links": links}
 
     @app.post(
         "/api/tasks",
@@ -166,8 +180,9 @@ def create_app(
         task = store.create(payload, classify_task(payload.prompt))
         if task is None:
             raise RuntimeError("Task was not persisted")
-        background_tasks.add_task(orchestrator.execute, task.task_id)
-        return task
+        store.save_result(task.task_id, "execution", {"kind": mode})
+        background_tasks.add_task(csv_runner.execute if mode == "csv" else orchestrator.execute, task.task_id)
+        return store.get(task.task_id)
 
     @app.get("/api/tasks/{task_id}", response_model=TaskResponse)
     def get_task(task_id: str) -> TaskResponse:
@@ -192,6 +207,9 @@ def create_app(
                 "evidence": tests.get("evidence", {}),
             }
         return TaskResultResponse(
+            execution_kind=result.get("execution", {}).get("kind"),
+            provenance=result.get("provenance"),
+            history=result.get("history", []),
             analysis=result.get("analysis"),
             diff=(result.get("ml") or {}).get("diff"),
             forecast=(result.get("ml") or {}).get("forecast", []),

@@ -185,7 +185,7 @@ def test_passed_but_non_independent_test_cannot_complete_task(tmp_path: Path) ->
 def test_api_creates_tasks_and_exposes_unconfigured_agents_as_failure(
     tmp_path: Path,
 ) -> None:
-    app = create_app(database_path=tmp_path / "tasks.sqlite3", context_root=tmp_path)
+    app = create_app(database_path=tmp_path / "tasks.sqlite3", context_root=tmp_path, services=AgentServices())
     with TestClient(app) as client:
         assert client.get("/api/health").json()["status"] == "ok"
         assert {item["id"] for item in client.get("/api/scenarios").json()} == {
