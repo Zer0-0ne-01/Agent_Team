@@ -1,20 +1,14 @@
 import { Check, CircleAlert, Download, FileText, ShieldCheck, X } from 'lucide-react';
 import { CodeDiff } from './CodeDiff';
 import { OptimizationResult } from './OptimizationResult';
-import { formatNumber, numberValue, object, strings, taskHref, statusLabel } from '../domain';
+import { object, strings, taskHref, statusLabel } from '../domain';
 import type { Mode, Task, TaskResult } from '../domain';
+import { formatMetric, metricLabel } from '../metrics';
 const checkLabels: Record<string, string> = {
   demand_conservation: 'Сохранение суммарного спроса',
   capacity_limits: 'Ограничения ёмкости и связей',
   unavailable_stations: 'Исключение недоступных станций',
   temporal_split: 'Разбиение без утечки данных',
-};
-const metricLabels: Record<string, string> = {
-  recall: 'Recall перегрузок',
-  precision: 'Precision перегрузок',
-  mae_load_pct: 'MAE нагрузки, п.п.',
-  baseline_mae_load_pct: 'MAE baseline, п.п.',
-  horizon_min: 'Горизонт, мин',
 };
 export function FinalReport({
   result,
@@ -176,28 +170,12 @@ export function FinalReport({
         </div>
         {metrics.length ? (
           <div className="metric-grid">
-            {metrics.map(([key, value]) => {
-              const numeric = numberValue(value),
-                ratio =
-                  ['recall', 'precision'].includes(key) &&
-                  numeric !== null &&
-                  numeric >= 0 &&
-                  numeric <= 1;
-              return (
-                <div key={key}>
-                  <span>{metricLabels[key] || key}</span>
-                  <strong>
-                    {ratio
-                      ? `${formatNumber(numeric! * 100, 1)}%`
-                      : numeric !== null
-                        ? formatNumber(numeric, 2)
-                        : typeof value === 'string'
-                          ? value
-                          : '—'}
-                  </strong>
-                </div>
-              );
-            })}
+            {metrics.map(([key, value]) => (
+              <div key={key}>
+                <span>{metricLabel(key)}</span>
+                <strong>{formatMetric(key, value)}</strong>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="panel-note">

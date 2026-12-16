@@ -194,7 +194,7 @@ export function normalizeResult(value: unknown): TaskResult {
         typeof f.station_id === 'string' &&
         typeof f.forecast_at === 'string' &&
         Number.isFinite(Date.parse(f.forecast_at)) &&
-        numberValue(f.horizon_min) !== null,
+        [15, 30, 60].includes(numberValue(f.horizon_min) ?? 0),
     )
     .map((f) => ({
       station_id: String(f.station_id),
@@ -205,7 +205,25 @@ export function normalizeResult(value: unknown): TaskResult {
       risk: typeof f.risk === 'boolean' ? f.risk : undefined,
       model_version: typeof f.model_version === 'string' ? f.model_version : undefined,
     }));
+  const history = Array.isArray(data.history)
+    ? rows(data.history)
+        .filter(
+          (point) =>
+            typeof point.station_id === 'string' &&
+            point.station_id.trim() !== '' &&
+            typeof point.timestamp === 'string' &&
+            Number.isFinite(Date.parse(point.timestamp)) &&
+            numberValue(point.load_pct) !== null &&
+            numberValue(point.load_pct)! >= 0,
+        )
+        .map((point) => ({
+          station_id: String(point.station_id),
+          timestamp: String(point.timestamp),
+          load_pct: numberValue(point.load_pct)!,
+        }))
+    : undefined;
   return {
+    history,
     analysis: data.analysis ? object(data.analysis) : null,
     diff: typeof data.diff === 'string' ? data.diff : null,
     forecast,

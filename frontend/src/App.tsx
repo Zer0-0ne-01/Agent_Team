@@ -21,6 +21,7 @@ import { createApiClient } from './api';
 import { createDemoClient, demoTasks } from './demo';
 import { readHistory, saveTask } from './storage';
 import { useTask } from './useTask';
+import { useTaskHistory } from './useTaskHistory';
 import { statusLabel, taskHref } from './domain';
 import type { Mode, Scenario, Task, TaskInput } from './domain';
 import { Dashboard } from './components/Dashboard';
@@ -49,10 +50,10 @@ function readRoute(): Route {
 }
 function mergeTasks(tasks: Task[], task: Task) {
   const previous = tasks.find((t) => t.task_id === task.task_id);
-  return [
-    { ...previous, ...task, input: task.input ?? previous?.input },
-    ...tasks.filter((t) => t.task_id !== task.task_id),
-  ].slice(0, 100);
+  const updated = { ...previous, ...task, input: task.input ?? previous?.input };
+  return previous
+    ? tasks.map((item) => (item.task_id === task.task_id ? updated : item))
+    : [updated, ...tasks].slice(0, 100);
 }
 function initialHistory() {
   const stored = readHistory('demo');
@@ -82,6 +83,43 @@ export default function App() {
   );
   const snapshot = useTask(client, route.id),
     mode = route.mode;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menuOpen || formOpen) return;
+    const previous = menuButton.current;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusable = () =>
+      Array.from(
+        navigation.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') || [],
+      );
+    focusable()[0]?.focus();
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+      }
+      if (event.key !== 'Tab') return;
+      const elements = focusable(),
+        first = elements[0],
+        last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      }
+      if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    window.addEventListener('keydown', keyboard);
+    return () => {
+      window.removeEventListener('keydown', keyboard);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [menuOpen, formOpen]);
   const createController = useRef<AbortController | null>(null);
   useEffect(() => () => createController.current?.abort(), []);
   useEffect(() => {
@@ -143,6 +181,18 @@ export default function App() {
     tasks = mode ? history[mode] : [];
   const entry = tasks.find((t) => t.task_id === route.id),
     task = snapshot.task ? { ...snapshot.task, input: snapshot.task.input ?? entry?.input } : null;
+  const updateHistory = useCallback(
+    (next: Task) => {
+      if (mode) remember(mode, next);
+    },
+    [mode, remember],
+  );
+  const historyStatus = useTaskHistory(
+    client,
+    tasks,
+    mode !== null && route.page === 'tasks',
+    updateHistory,
+  );
   const canCreate = scenarios.length > 0;
   async function createTask(input: TaskInput) {
     if (!mode) return;
@@ -251,7 +301,23 @@ export default function App() {
             onClick={() => setMenuOpen(false)}
           />
         )}
-        <aside className={`sidebar ${menuOpen ? 'is-open' : ''}`}>
+        <aside
+          ref={navigation}
+          id="workspace-navigation"
+          className={`sidebar ${menuOpen ? 'is-open' : ''}`}
+          role={menuOpen ? 'dialog' : undefined}
+          aria-modal={menuOpen || undefined}
+          aria-label={menuOpen ? 'Навигация' : undefined}
+        >
+          {menuOpen && (
+            <button
+              className="icon-button sidebar-close"
+              aria-label="Закрыть меню"
+              onClick={() => setMenuOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          )}
           <a className="brand" href={overviewHref}>
             <Layers size={30} />
             <span>
@@ -351,11 +417,13 @@ export default function App() {
             </div>
           </div>
         </aside>
-        <div className="workspace">
+        <div className="workspace" inert={menuOpen || undefined}>
           <header className="topbar">
             <div>
               <button
                 className="icon-button mobile-menu"
+                ref={menuButton}
+                aria-controls="workspace-navigation"
                 onClick={() => setMenuOpen(!menuOpen)}
                 aria-label={menuOpen ? 'Свернуть меню' : 'Открыть меню'}
                 aria-expanded={menuOpen}
@@ -401,6 +469,7 @@ export default function App() {
             )}
             {route.page === 'tasks' ? (
               <TaskList
+                status={historyStatus}
                 tasks={tasks}
                 mode={mode}
                 canCreate={canCreate}

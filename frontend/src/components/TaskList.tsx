@@ -1,7 +1,16 @@
 import { useState } from 'react';
-import { ArrowRight, ChevronRight, ListTodo, Plus, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronRight,
+  CircleAlert,
+  ListTodo,
+  Plus,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
 import { statusLabel, taskHref, terminal } from '../domain';
 import type { Mode, Task } from '../domain';
+import type { HistoryStatus } from '../useTaskHistory';
 const date = (value: string) => {
   const number = Date.parse(value);
   return Number.isFinite(number)
@@ -15,12 +24,14 @@ const date = (value: string) => {
 };
 export function TaskList({
   tasks,
+  status,
   mode,
   onCreate,
   onOpen,
   canCreate,
 }: {
   tasks: Task[];
+  status: HistoryStatus;
   mode: Mode;
   onCreate: () => void;
   onOpen: (id: string) => void;
@@ -62,8 +73,29 @@ export function TaskList({
             : 'Задачи, созданные или открытые на этом устройстве'}
         </span>
       </div>
-      <section className="panel task-table">
+      {status.error && (
+        <div className="notice error-notice" role="alert">
+          <CircleAlert size={17} />
+          <span>
+            Не удалось обновить статусы. Показаны последние известные данные.
+            <small>{status.error}</small>
+          </span>
+          <button className="text-button" onClick={status.refresh}>
+            Повторить
+          </button>
+        </div>
+      )}
+      <section className="panel task-table" aria-busy={status.loading}>
         <div className="task-toolbar">
+          <button
+            className="icon-button"
+            aria-label="Обновить статусы"
+            title="Обновить статусы"
+            onClick={status.refresh}
+            disabled={status.loading}
+          >
+            <RotateCcw size={16} className={status.loading ? 'spin' : undefined} />
+          </button>
           <label className="search-box">
             <Search size={16} />
             <input
@@ -126,6 +158,9 @@ export function TaskList({
         )}
         <div className="table-footer">
           {filtered.length} из {tasks.length} задач · {mode === 'demo' ? 'Demo' : 'Backend'}
+          {status.updatedAt
+            ? ` · Обновлено ${new Date(status.updatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+            : ''}
         </div>
       </section>
       <form

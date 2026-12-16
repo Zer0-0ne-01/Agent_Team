@@ -30,7 +30,7 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
         p.predicted_load_pct !== null,
     )
     .map((p) => ({
-      x: Date.parse(p.forecast_at) + p.horizon_min * 60000,
+      x: Date.parse(p.forecast_at),
       y: p.predicted_load_pct!,
     }))
     .filter((p) => Number.isFinite(p.x))
@@ -87,7 +87,21 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
               Прогноз нагрузки {stationId}
               <br />
               <span className="muted">
-                {latest ? time(latest.x) : 'Нет точки выбранного горизонта'}
+                {latest ? (
+                  <time
+                    dateTime={new Date(latest.x).toISOString()}
+                    title={new Date(latest.x).toISOString()}
+                  >
+                    {new Intl.DateTimeFormat('ru-RU', {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }).format(latest.x)}
+                  </time>
+                ) : (
+                  'Нет точки выбранного горизонта'
+                )}
               </span>
             </span>
           </div>
