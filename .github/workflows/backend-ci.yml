@@ -25,5 +25,5 @@ jobs:
       - run: python -m pip install -r backend/requirements.txt
       - run: python -m pip install -r ml/requirements.txt
       - run: python -m pip check
-      - run: python -m ruff check backend ml tests/test_backend.py
-      - run: python -m pytest tests/test_backend.py ml/tests
+      - run: python -m ruff check backend ml tests
+      - run: python -m pytest tests ml/tests
