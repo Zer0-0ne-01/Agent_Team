@@ -227,7 +227,7 @@ def validate_dataset(
             errors.append(f"traffic.csv:{line}: unknown station_id")
             continue
         try:
-            timestamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+            timestamp = datetime.fromisoformat(row["timestamp"])
             if timestamp.tzinfo is None or timestamp.utcoffset() != timedelta(0):
                 raise ValueError
             demand = float(row["demand_mbps"])

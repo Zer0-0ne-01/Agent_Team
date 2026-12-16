@@ -1,5 +1,6 @@
 """Capacity-constrained demand transfer simulation for adjacent stations."""
 
+import itertools
 import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -160,7 +161,7 @@ def simulate_traffic(
     if any(
         _parse_timestamp(current) - _parse_timestamp(previous)
         != timedelta(minutes=step_minutes)
-        for previous, current in zip(ordered_timestamps, ordered_timestamps[1:])
+        for previous, current in itertools.pairwise(ordered_timestamps)
     ):
         raise ValueError(f"traffic must use consecutive {step_minutes}-minute steps")
 
@@ -329,7 +330,7 @@ def _as_bool(value: Any) -> bool:
 
 
 def _parse_timestamp(value: str) -> datetime:
-    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    timestamp = datetime.fromisoformat(value)
     if timestamp.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
     return timestamp

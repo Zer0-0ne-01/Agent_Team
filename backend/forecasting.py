@@ -1,5 +1,6 @@
 """Leakage-conscious last-observation forecasting and temporal evaluation."""
 
+import itertools
 import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -96,7 +97,7 @@ def evaluate_last_value(
             timestamps = [_parse_timestamp(row["timestamp"]) for row in ordered]
             if any(
                 current - previous != timedelta(minutes=5)
-                for previous, current in zip(timestamps, timestamps[1:])
+                for previous, current in itertools.pairwise(timestamps)
             ):
                 raise ValueError(f"{station_id} traffic must use consecutive 5-minute steps")
             test_start = int(len(ordered) * 0.85)
@@ -149,7 +150,7 @@ def evaluate_last_value(
 
 
 def _parse_timestamp(value: Any) -> datetime:
-    timestamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    timestamp = datetime.fromisoformat(str(value))
     if timestamp.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
     return timestamp
