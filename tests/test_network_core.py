@@ -164,3 +164,15 @@ def test_period_simulation_compares_the_same_traffic_and_preserves_demand() -> N
     assert result["baseline_overloaded_station_minutes"] == 5
     assert result["overloaded_station_minutes"] == 5
     assert result["transfers"][0]["amount_mbps"] == 25
+
+
+def test_last_value_evaluation_matches_prediction_during_origin_outage():
+    from datetime import UTC, datetime, timedelta
+
+    from backend.forecasting import evaluate_last_value
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    rows = [{"station_id": "A", "timestamp": (start + timedelta(minutes=i * 5)).isoformat(), "demand_mbps": 0 if i == 85 else 80, "available": i != 85} for i in range(100)]
+    measured = evaluate_last_value(rows, [{"station_id": "A", "capacity_mbps": 100}], [15])[0]
+    assert measured["mae_mbps"] == 0
+    assert measured["samples"] == 12

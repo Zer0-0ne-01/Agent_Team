@@ -14,6 +14,7 @@ import {
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react';
+import { DataProvenance } from './DataProvenance';
 import { AgentStatus } from './AgentStatus';
 import { NetworkMap } from './NetworkMap';
 import { ForecastChart } from './ForecastChart';
@@ -28,6 +29,7 @@ import {
   statusLabel,
   taskHref,
   terminal,
+  sourceLabel,
 } from '../domain';
 import type { Mode, Network, Scenario, Task, TaskClient, TaskResult } from '../domain';
 interface Props {
@@ -64,6 +66,7 @@ export function Dashboard({
   onCreate,
   canCreate,
 }: Props) {
+  const computed = task?.execution_kind === 'csv';
   const scenario = task?.input?.scenario_id;
   const availableHorizons = [...new Set(result?.forecast.map((point) => point.horizon_min) || [])];
   const horizon =
@@ -109,8 +112,9 @@ export function Dashboard({
       controller.abort();
     };
   }, [client, scenario, networkKey, networkAttempt]);
-  const network =
-    networkState.key === networkKey
+  const network = result?.network
+    ? { data: result.network, error: null, loading: false }
+    : networkState.key === networkKey
       ? networkState
       : { data: { stations: [], links: [] }, error: null, loading: false };
   const inferred = [
@@ -157,8 +161,12 @@ export function Dashboard({
       : warnings
         ? 'Есть остаточные риски'
         : terminal(task.status)
-          ? 'Сеть под контролем'
-          : 'Команда работает над задачей';
+          ? computed
+            ? 'Расчёт завершён'
+            : 'Сеть под контролем'
+          : computed
+            ? 'Выполняется расчёт'
+            : 'Команда работает над задачей';
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -211,10 +219,13 @@ export function Dashboard({
         </div>
       )}
       {task?.error && (
-        <div className="notice error-notice" role="alert">
+        <div
+          className={`notice ${warnings ? 'network-warning' : 'error-notice'}`}
+          role={warnings ? 'status' : 'alert'}
+        >
           <CircleAlert size={18} />
           <span>
-            <strong>Ошибка выполнения</strong>
+            <strong>{warnings ? 'Предупреждения расчёта' : 'Ошибка выполнения'}</strong>
             <small>{task.error}</small>
           </span>
           <button className="text-button" onClick={onCreate} disabled={!canCreate}>
@@ -273,6 +284,7 @@ export function Dashboard({
           )}
         </section>
       )}
+      <DataProvenance result={result} mode={mode} />
       <section className="kpi-grid" aria-label="Сводка сети">
         <div className="kpi-card">
           <div>
@@ -333,11 +345,12 @@ export function Dashboard({
       </section>
       <div className="section-title">
         <div>
-          <h2>Команда агентов</h2>
+          <h2>{computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
           <p>От данных — к проверенному решению</p>
         </div>
         <span className="quiet-badge">
-          3 агента <ChevronRight size={13} /> Runner + Reviewer
+          {computed ? 'CSV' : '3 агента'} <ChevronRight size={13} />{' '}
+          {computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
         </span>
       </div>
       <AgentStatus task={task} />
@@ -394,18 +407,28 @@ export function Dashboard({
         />
       </div>
       <div className="bottom-grid">
-        <OptimizationResult simulation={result?.simulation} />
+        <OptimizationResult
+          simulation={result?.simulation}
+          unavailableReason={
+            typeof result?.provenance?.simulation_unavailable_reason === 'string'
+              ? result.provenance.simulation_unavailable_reason
+              : undefined
+          }
+        />
         <section className="panel verification-preview">
           <div className="panel-heading">
             <div>
-              <div className="eyebrow">НЕЗАВИСИМАЯ ПРОВЕРКА</div>
+              <div className="eyebrow">
+                {computed ? 'ПРОВЕРКИ РАСЧЁТА' : 'НЕЗАВИСИМАЯ ПРОВЕРКА'}
+              </div>
               <h2>Доверять. И проверять.</h2>
             </div>
             <ShieldCheck size={21} />
           </div>
           <p>
-            Результат проходит симулятор и Quality Gate. Проверки, замечания и изменения кода
-            собраны в отчёте.
+            {computed
+              ? 'Сервер рассчитывает прогноз и симуляцию, проверяет сохранение спроса и ограничения переносов. Независимый Runner и LLM Reviewer не запускались.'
+              : 'Результат проходит симулятор и Quality Gate. Проверки, замечания и изменения кода собраны в отчёте.'}
           </p>
           {['runner', 'reviewer'].map((key) => (
             <div className="verification-row" key={key}>
@@ -413,7 +436,9 @@ export function Dashboard({
                 {key === 'runner' ? <ListChecks size={17} /> : <ShieldCheck size={17} />}
               </span>
               <div>
-                <strong>{key === 'runner' ? 'Sandbox Runner' : 'Reviewer'}</strong>
+                <strong>
+                  {key === 'runner' ? (computed ? 'Симулятор' : 'Sandbox Runner') : 'Reviewer'}
+                </strong>
                 <small>
                   {key === 'runner'
                     ? 'Тесты и ограничения симуляции'
@@ -423,10 +448,12 @@ export function Dashboard({
               <span className={`agent-state ${task?.agent_statuses[key] || 'pending'}`}>
                 <i className="small-dot" />
                 {(
-                  { completed: 'Завершён', running: 'Работает', failed: 'Ошибка' } as Record<
-                    string,
-                    string
-                  >
+                  {
+                    completed: 'Завершён',
+                    running: 'Работает',
+                    failed: 'Ошибка',
+                    skipped: 'Не запускался',
+                  } as Record<string, string>
                 )[task?.agent_statuses[key] || ''] || 'Ожидает'}
               </span>
             </div>
@@ -441,8 +468,8 @@ export function Dashboard({
       <footer className="dashboard-footer">
         <span>
           <i className="small-dot" />
-          {mode === 'demo' ? 'Demo' : 'Данные backend'} · Синтетические данные · Модель не управляет
-          реальной сетью
+          {mode === 'demo' ? 'Demo' : 'Данные backend'} · {sourceLabel(result, mode)} · Модель не
+          управляет реальной сетью
         </span>
         <span>
           {updatedAt

@@ -184,7 +184,7 @@ class TaskStore:
             raise ValueError("iteration must be between 0 and 2")
         self._update(task_id, "iteration = ?", (iteration,))
 
-    def save_result(self, task_id: str, key: str, value: dict) -> None:
+    def save_result(self, task_id: str, key: str, value: dict | list) -> None:
         with self._connection() as connection:
             row = connection.execute(
                 "SELECT result_json FROM tasks WHERE task_id = ?", (task_id,)
@@ -240,6 +240,8 @@ class TaskStore:
     def _response(row: sqlite3.Row) -> TaskResponse:
         return TaskResponse(
             task_id=row["task_id"],
+            input=TaskCreate.model_validate_json(row["payload_json"]),
+            execution_kind=json.loads(row["result_json"]).get("execution", {}).get("kind"),
             status=TaskStatus(row["status"]),
             agent_statuses=json.loads(row["agent_statuses_json"]),
             iteration=row["iteration"],

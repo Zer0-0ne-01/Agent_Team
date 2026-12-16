@@ -1,7 +1,8 @@
 import { Check, CircleAlert, Download, FileText, ShieldCheck, X } from 'lucide-react';
+import { DataProvenance } from './DataProvenance';
 import { CodeDiff } from './CodeDiff';
 import { OptimizationResult } from './OptimizationResult';
-import { object, strings, taskHref, statusLabel } from '../domain';
+import { object, strings, taskHref, statusLabel, sourceLabel } from '../domain';
 import type { Mode, Task, TaskResult } from '../domain';
 import { formatMetric, metricLabel } from '../metrics';
 const checkLabels: Record<string, string> = {
@@ -19,6 +20,7 @@ export function FinalReport({
   mode: Mode;
   task: Task | null;
 }) {
+  const computed = task?.execution_kind === 'csv';
   const analysis = object(result?.analysis),
     review = object(result?.review),
     evidence = object(review.evidence),
@@ -32,14 +34,29 @@ export function FinalReport({
     metrics = Object.entries(result?.metrics || {});
   const reviewNames: Record<string, string> = {
     approved: 'Одобрено Reviewer',
+    computed: 'Расчёт выполнен',
     changes_requested: 'Нужны исправления',
     rejected: 'Отклонено Reviewer',
   };
   function download() {
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ mode, synthetic_data: true, task, result }, null, 2)], {
-        type: 'application/json',
-      }),
+      new Blob(
+        [
+          JSON.stringify(
+            {
+              mode,
+              synthetic_data: mode === 'demo' ? true : (result?.provenance?.synthetic_data ?? null),
+              task,
+              result,
+            },
+            null,
+            2,
+          ),
+        ],
+        {
+          type: 'application/json',
+        },
+      ),
     );
     const anchor = document.createElement('a');
     anchor.href = url;
@@ -74,16 +91,20 @@ export function FinalReport({
         </div>
       )}
       {task?.error && (
-        <div className="notice error-notice" role="alert">
+        <div
+          className={`notice ${task.status === 'completed_with_warnings' ? 'network-warning' : 'error-notice'}`}
+          role={task.status === 'completed_with_warnings' ? 'status' : 'alert'}
+        >
           <CircleAlert size={18} />
           <span>{task.error}</span>
         </div>
       )}
+      <DataProvenance result={result} mode={mode} />
       <div className="report-top">
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <div className="eyebrow">DATA ANALYST</div>
+              <div className="eyebrow">{computed ? 'АНАЛИЗ CSV' : 'DATA ANALYST'}</div>
               <h2>Выводы анализа</h2>
             </div>
             <FileText size={19} />
@@ -113,7 +134,7 @@ export function FinalReport({
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <div className="eyebrow">QUALITY GATE</div>
+              <div className="eyebrow">{computed ? 'ПРОВЕРКИ РАСЧЁТА' : 'QUALITY GATE'}</div>
               <h2>Проверка результата</h2>
             </div>
             <ShieldCheck size={20} />
@@ -128,7 +149,11 @@ export function FinalReport({
               ? review.summary
               : 'Runner и Reviewer передадут результаты по завершении этапа.'}
           </p>
-          {!independent && <p className="panel-note">Нет данных независимой проверки</p>}
+          {!independent && (
+            <p className="panel-note">
+              {computed ? 'Независимая проверка не запускалась' : 'Нет данных независимой проверки'}
+            </p>
+          )}
           {Object.entries(checks).map(([name, value]) => (
             <div className="check-row" key={name}>
               {value === true ? (
@@ -183,8 +208,19 @@ export function FinalReport({
           </p>
         )}
       </section>
-      <OptimizationResult simulation={result?.simulation} />
-      <CodeDiff diff={result?.diff} />
+      <OptimizationResult
+        simulation={result?.simulation}
+        unavailableReason={
+          typeof result?.provenance?.simulation_unavailable_reason === 'string'
+            ? result.provenance.simulation_unavailable_reason
+            : undefined
+        }
+      />
+      {computed && !result?.diff ? (
+        <p className="panel-note">Расчёт выполнен существующими алгоритмами. Изменений кода нет.</p>
+      ) : (
+        <CodeDiff diff={result?.diff} />
+      )}
       {strings(analysis.plan).length > 0 && (
         <details className="panel evidence">
           <summary>План Analyst и критерии приёмки</summary>
@@ -202,7 +238,7 @@ export function FinalReport({
       )}
       {task && (
         <footer className="report-footer">
-          <span>Синтетические данные · Упрощённая модель сети</span>
+          <span>{sourceLabel(result, mode)} · Упрощённая модель сети</span>
           <a href={taskHref(mode, task.task_id)}>Вернуться к задаче →</a>
         </footer>
       )}

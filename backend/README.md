@@ -6,14 +6,15 @@ Analyst → Data Engineer → ML Engineer orchestration.
 ## Run locally
 
 From the repository root, install the backend and ML dependencies, generate
-the network dataset, and start the API:
+an optional network dataset, and start the API:
 
 ```powershell
 python -m pip install -r backend/requirements.txt
 python -m pip install -r ml/requirements.txt
-python -m backend.synthetic_data --output-dir data --seed 2026 --stations 10 --days 30
 python -m uvicorn backend.main:app --reload
 ```
+
+The repository already includes synthetic CSV data. Regeneration is optional and replaces those files.
 
 The default database is `~/.agent-team/tasks.sqlite3`; override it with
 `AGENT_TEAM_DB_PATH`. `GET /api/health` reports service and tracker availability.
@@ -68,19 +69,30 @@ horizon, whether the stated forecast targets were met, simulation deltas, and
 unmet demand. It evaluates only the chronological final 15%; targets during
 station outages are excluded from forecast classification metrics.
 
-For the default seed `2026` (10 stations, 30 days), the current baseline run
-produced:
+Metrics depend on the selected CSV version, observation slice and horizon. The evaluator matches the operational latest-available predictor during outages. Historical benchmark numbers from a different generated dataset should not be substituted for measured task results.
 
-| Horizon | MAE (Mbps) | Precision | Recall |
-|---|---:|---:|---:|
-| 15 min | 5.329245 | 0.916667 | 0.916667 |
-| 30 min | 7.459311 | 0.833333 | 0.833333 |
-| 60 min | 11.664478 | 0.666667 | 0.666667 |
+## Default data pipeline
 
-The same generated period reduced overloaded station-minutes by 90% in the
-capacity simulator while conserving total demand. The 30- and 60-minute recall
-targets are not met; these values are synthetic benchmark results, not evidence
-of real-network performance.
+No provider keys are needed. POST /api/tasks reads and validates the three CSV files, selects the latest snapshot (normal), maximum total demand (peak), an event-tagged snapshot (event), or an observed outage (station_failure). Forecasting uses only observations at or before that snapshot. The last-value baseline is evaluated on the chronological final 15% of that history. A forecast is held constant during the selected horizon for capacity simulation; this assumption is returned in provenance.
+
+Tasks and results persist input, execution_kind, history, provenance and an immutable station/link snapshot. File hashes identify the exact input bytes. Replacing source CSV changes new calculations while existing results retain their original network. Internal conservation/transfer checks are calculated from the result; independent is false and reviewer is skipped. Code proposals and patches are not fabricated. Missing, malformed, duplicate or nonconsecutive network observations fail the task.
+
+CSV work is limited to two concurrent calculations. The source schema uses 5-minute timestamped demand observations; true zero demand is valid. The existing GET stations endpoint now includes links. CSV mode does not start GitVerse polling.
+
+## Real LTE observations
+
+From the repository root:
+
+```powershell
+python -m backend.lte_data --download
+python -m uvicorn backend.main:app --reload
+```
+
+The downloader retrieves Dataset_01.zip from the fixed Zenodo record, verifies its published MD5 (cba4e8c2887c0d9382c6a63736fe5ad5), extracts only Dataset_01_LTE_2100.csv and refuses to overwrite an existing file. real_data/ is excluded from Git. Existing copies can be placed at real_data/Dataset_01_LTE_2100.csv. Restart the server after downloading to refresh the frontend scenario list.
+
+Scenarios lte_latest and lte_peak appear when the source exists. They use 4G RB utilization in percent. Missing measurements are counted and omitted; zero remains valid. The last-value forecast and MAE/risk precision/recall are evaluated against exact time pairs in the chronological final 15% (no interpolation over missing observations). No demand in Mbps, physical capacity, geographic coordinates or links are invented; simulation is explicitly unavailable. Source timestamps have no timezone: naive ISO values and timezone=unspecified preserve the source clock in the frontend.
+
+Source: Lehoczký, P.; Turcsány, M.; Krajčovičová, L.; Zatroch, F.; Kajan, M.; Galinski, M. [Performance Management Counters from Live 5G, 4G and 2G Radio Access Network](https://doi.org/10.5281/zenodo.17815388), CC BY 4.0. Related [Data Descriptor](https://doi.org/10.1038/s41597-026-07723-0). The complete citation accompanies exported reports. These are historical anonymized observations, not live operator telemetry.
 
 ## Agent and infrastructure integration
 
@@ -89,8 +101,9 @@ available as `ml.agent.run_ml_engineer`; its training and forecast behavior is
 documented in `ml/README.md`. The analyst and data-engineer callables return the
 Pydantic contracts in `schemas.py`; the verifier
 must run the trusted Sandbox Runner, simulator, and Quality Gate, then return
-their evidence as a `TestResult`. The default app has no configured agents and
-will mark work as failed rather than report a success-shaped placeholder.
+their evidence as a `TestResult`. The default app executes the CSV pipeline described below. An explicitly injected
+AgentServices instance, or AGENT_TEAM_EXECUTION_MODE=agents, selects the existing
+orchestrator; missing services still fail instead of faking agent execution.
 Candidate code is excluded from stored/API results and is only passed to the
 trusted verifier in memory.
 Agent adapters must enforce their own network/request timeouts; raised
@@ -116,8 +129,7 @@ the configured repository once credentials are available before enabling polling
 This MVP API is intended for a trusted local/demo environment; it does not
 provide user authentication or authorization and must not be exposed publicly.
 The ML Engineer adapter can request optional LLM code proposals when configured;
-Analyst/Reviewer providers, a container-backed Sandbox Runner, and a frontend
-are not included in this checkout. Proposed source remains untrusted, and the
+Analyst/Reviewer providers, a container-backed Sandbox Runner, are not included in this checkout. The React frontend is in frontend/. Proposed source remains untrusted, and the
 API does not claim live-agent execution or approve code by default. Configure
 trusted services only after an isolated Runner and independent tests are
 available.
@@ -134,8 +146,4 @@ python -m pytest tests
 python -m ruff check backend tests
 ```
 
-The new data, forecast, evaluation, and simulator test bodies were executed
-manually in the development environment, and Pyflakes reported no issues in the
-changed Python files. The full pytest and Ruff commands were not run there
-because pytest/Ruff were not available in the selected interpreter. CI installs
-the declared requirements and runs both commands.
+The complete tests/ml suite, Ruff, frontend component suite and TypeScript/Vite build were executed locally. Browser acceptance and measured source details are recorded in frontend/docs/data-acceptance.md.

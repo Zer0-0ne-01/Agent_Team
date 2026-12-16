@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
-import { formatNumber } from '../domain';
+import { formatNumber, observationTime } from '../domain';
 import type { TaskResult } from '../domain';
 interface Props {
   result: TaskResult | null;
@@ -9,18 +9,24 @@ interface Props {
   stations: string[];
   onSelect: (id: string) => void;
 }
-const time = (stamp: number) =>
-  new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(stamp);
+const time = (stamp: number, unspecified: boolean) =>
+  new Intl.DateTimeFormat('ru-RU', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: unspecified ? 'UTC' : undefined,
+  }).format(stamp);
 export function ForecastChart({ result, stationId, horizon, stations, onSelect }: Props) {
+  const unspecified = result?.provenance?.timezone === 'unspecified';
+  const parse = (stamp: string) => observationTime(stamp, unspecified);
   const gradient = useId().replace(/:/g, '');
   const history = (result?.history || [])
     .filter(
       (p) =>
         p.station_id === stationId &&
         Number.isFinite(p.load_pct) &&
-        Number.isFinite(Date.parse(p.timestamp)),
+        Number.isFinite(parse(p.timestamp)),
     )
-    .map((p) => ({ x: Date.parse(p.timestamp), y: p.load_pct }))
+    .map((p) => ({ x: parse(p.timestamp), y: p.load_pct }))
     .sort((a, b) => a.x - b.x);
   const predictions = (result?.forecast || [])
     .filter(
@@ -30,7 +36,7 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
         p.predicted_load_pct !== null,
     )
     .map((p) => ({
-      x: Date.parse(p.forecast_at),
+      x: parse(p.forecast_at),
       y: p.predicted_load_pct!,
     }))
     .filter((p) => Number.isFinite(p.x))
@@ -89,10 +95,15 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
               <span className="muted">
                 {latest ? (
                   <time
-                    dateTime={new Date(latest.x).toISOString()}
+                    dateTime={
+                      unspecified
+                        ? new Date(latest.x).toISOString().replace('.000Z', '')
+                        : new Date(latest.x).toISOString()
+                    }
                     title={new Date(latest.x).toISOString()}
                   >
                     {new Intl.DateTimeFormat('ru-RU', {
+                      timeZone: unspecified ? 'UTC' : undefined,
                       day: '2-digit',
                       month: 'short',
                       hour: '2-digit',
@@ -150,7 +161,7 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
             )}
             {[0, 1, 2, 3, 4].map((tick) => (
               <text key={tick} x={48 + tick * 157.5} y="247" textAnchor="middle">
-                {time(start + ((end - start) * tick) / 4)}
+                {time(start + ((end - start) * tick) / 4, unspecified)}
               </text>
             ))}
           </svg>
@@ -167,6 +178,7 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
           </div>
         </>
       )}
+      {unspecified && <p className="panel-note">Время источника; часовой пояс не указан</p>}
       {!history.length && (
         <p className="panel-note">
           История трафика не передана. Показаны только полученные точки прогноза.

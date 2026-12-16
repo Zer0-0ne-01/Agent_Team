@@ -2711,3 +2711,40 @@ select {
   top: 12px;
   right: 12px;
 }
+
+.data-provenance {
+  margin-bottom: 20px;
+  padding: 22px;
+}
+.provenance-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px;
+}
+.provenance-fields div {
+  min-width: 0;
+}
+.provenance-fields span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 7px;
+}
+.provenance-fields strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.data-provenance pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.network-canvas {
+  max-height: 400px;
+  overflow: auto;
+}
+
+.network-canvas.is-large > svg {
+  max-height: none;
+  height: auto;
+}
