@@ -195,3 +195,53 @@ it('resets the after view when opening another task without optimization', async
     'true',
   );
 });
+
+it('refreshes saved task statuses while the task list is open', async () => {
+  const saved = {
+    task_id: 'list-running',
+    status: 'analyzing',
+    agent_statuses: { analyst: 'running' },
+    iteration: 0,
+    error: null,
+    classification: 'complex',
+    created_at: '2026-12-16T00:00:00Z',
+    updated_at: '2026-12-16T00:00:00Z',
+    input: { prompt: 'Проверить нагрузку станций', scenario_id: 'peak', horizon_min: 15 },
+  };
+  localStorage.setItem('network-dashboard:live', JSON.stringify([saved]));
+  window.location.hash = '#/live/tasks';
+  vi.stubGlobal(
+    'fetch',
+    async (url: string) =>
+      new Response(
+        JSON.stringify(
+          url.endsWith('/health')
+            ? { status: 'ok' }
+            : url.endsWith('/scenarios')
+              ? [{ id: 'peak', name: 'Час пик', description: 'Синтетический сценарий' }]
+              : { ...saved, status: 'completed', agent_statuses: { analyst: 'completed' } },
+        ),
+      ),
+  );
+  try {
+    render(<App />);
+    const main = screen.getByRole('main');
+    expect(await within(main).findByText('Завершена')).toBeInTheDocument();
+    expect(within(main).getByText('Проверить нагрузку станций')).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('closes the mobile menu with Escape and returns keyboard focus', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Посмотреть демо' }));
+  await screen.findByRole('heading', { name: 'Сеть под контролем' });
+  const toggle = screen.getByRole('button', { name: 'Открыть меню' });
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await user.keyboard('{Escape}');
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(toggle).toHaveFocus();
+});

@@ -34,7 +34,11 @@ export function saveTask(mode: Mode, task: Task): boolean {
     const updated = { ...previous, ...task, input: task.input ?? previous?.input };
     localStorage.setItem(
       key(mode),
-      JSON.stringify([updated, ...history.filter((t) => t.task_id !== task.task_id)].slice(0, 100)),
+      JSON.stringify(
+        previous
+          ? history.map((item) => (item.task_id === task.task_id ? updated : item))
+          : [updated, ...history].slice(0, 100),
+      ),
     );
     return true;
   } catch {

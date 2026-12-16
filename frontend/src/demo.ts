@@ -177,7 +177,7 @@ function demoResult(input: TaskInput): TaskResult {
     forecast: demand.flatMap((load, i) =>
       [15, 30, 60].map((horizon) => ({
         station_id: id(i),
-        forecast_at: stamp,
+        forecast_at: new Date(Date.parse(stamp) + horizon * 60000).toISOString(),
         horizon_min: horizon,
         predicted_demand_mbps: Math.round(load + (horizon - 15) * 0.18),
         predicted_load_pct: failure && i === 6 ? null : Math.round(load + (horizon - 15) * 0.18),

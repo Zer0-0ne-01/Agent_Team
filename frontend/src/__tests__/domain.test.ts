@@ -116,3 +116,17 @@ it('keeps an unknown revision count unknown', () => {
     2,
   );
 });
+
+it('preserves task order and input when refreshing stored statuses', () => {
+  localStorage.clear();
+  const task = taskFromJson({ task_id: 'older', status: 'analyzing' });
+  const input = { prompt: 'Check the network', scenario_id: 'peak', horizon_min: 30 };
+  saveTask('live', { ...task, input });
+  saveTask('live', { ...task, task_id: 'latest' });
+  saveTask('live', { ...task, task_id: 'latest', status: 'completed' });
+  saveTask('live', { ...task, status: 'failed' });
+  const restored = readHistory('live');
+  expect(restored.map((item) => item.task_id)).toEqual(['latest', 'older']);
+  expect(restored[1].input).toEqual(input);
+  expect(restored[1].status).toBe('failed');
+});
