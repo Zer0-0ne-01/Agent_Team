@@ -8,14 +8,15 @@
 
 **Срез документации: 16.12.2026.** В репозитории есть FastAPI API, SQLite
 хранилище задач, контракты и ограниченный оркестратор, поиск контекста,
-генератор данных, baseline-прогноз, симулятор пропускной способности и CLI
-оценки. Есть интеграция с GitVerse Issues на уровне кода, но живой доступ не
-подтверждён.
+генератор данных, baseline-прогноз, симулятор пропускной способности, CLI
+оценки и отдельный `ml/` модуль для обучения и прогнозирования. Есть интеграция
+с GitVerse Issues на уровне кода, но живой доступ не подтверждён.
 
-Пока отсутствуют React/Vite frontend, настроенные LLM-агенты и Docker Sandbox
-Runner. Поэтому настоящий агентский цикл и безопасное выполнение изменённого
-кода не реализованы. При отсутствии внедрённых сервисов задача завершается
-ошибкой, а не фиктивным `completed`.
+Пока отсутствуют React/Vite frontend, Analyst/Reviewer LLM-интеграции и Docker
+Sandbox Runner. ML Engineer поддерживает необязательные LLM-предложения кода,
+но они требуют credentials и остаются недоверенными. Поэтому безопасное
+выполнение изменённого кода не реализовано. При отсутствии внедрённых сервисов
+задача завершается ошибкой, а не фиктивным `completed`.
 
 ## Быстрый запуск
 
@@ -23,6 +24,7 @@ Runner. Поэтому настоящий агентский цикл и без�
 
 ```powershell
 python -m pip install -r backend/requirements.txt
+python -m pip install -r ml/requirements.txt
 python -m backend.synthetic_data --output-dir data --seed 2026 --stations 10 --days 30
 python -m uvicorn backend.main:app --reload
 ```
@@ -32,6 +34,8 @@ python -m uvicorn backend.main:app --reload
 ```powershell
 python -m backend.evaluate --data-dir data --output reports/baseline.json
 ```
+
+Для обучения отдельной ML-модели и прогноза см. [ml/README.md](./ml/README.md).
 
 Генератор создаёт `stations.csv`, `links.csv`, `traffic.csv` и
 `dataset_manifest.json`. Данные синтетические: 10–20 станций, шаг 5 минут,
@@ -58,11 +62,12 @@ seed/version.
 ## Проверки
 
 ```powershell
-python -m pytest tests
-python -m ruff check backend tests
+python -m pytest tests ml/tests
+python -m ruff check backend ml tests
 ```
 
-В CI эти команды запускаются после установки `backend/requirements.txt`.
+В CI эти команды запускаются после установки `backend/requirements.txt` и
+`ml/requirements.txt`.
 В среде, где обновлялась документация и код, полный pytest/ruff запуск не был
 доступен: выбранный интерпретатор не содержал pytest, а VS Code не обнаружил
 настроенный test runner. Новые тестовые сценарии запускались вручную; детали —
