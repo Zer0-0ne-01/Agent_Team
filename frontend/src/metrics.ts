@@ -2,6 +2,8 @@ import { formatNumber, numberValue } from './domain';
 
 const labels: Record<string, string> = {
   recall: 'Recall перегрузок',
+  risk_precision: 'Precision риска >85%',
+  risk_recall: 'Recall риска >85%',
   precision: 'Precision перегрузок',
   overload_recall: 'Recall перегрузок',
   overload_precision: 'Precision перегрузок',
@@ -22,7 +24,14 @@ const labels: Record<string, string> = {
   model_version: 'Версия модели',
   selected_model: 'Выбранная модель',
 };
-const ratios = new Set(['recall', 'precision', 'overload_recall', 'overload_precision']);
+const ratios = new Set([
+  'risk_precision',
+  'risk_recall',
+  'recall',
+  'precision',
+  'overload_recall',
+  'overload_precision',
+]);
 export const metricLabel = (key: string) => labels[key] || key;
 export function formatMetric(key: string, value: unknown): string {
   const numeric = numberValue(value);

@@ -19,6 +19,7 @@ export function NetworkMap({ stations, links, selected, onSelect }: Props) {
     maxY = Math.max(...ys);
   const columns = Math.max(1, Math.min(stations.length, 5));
   const rowCount = Math.ceil(stations.length / columns);
+  const canvasHeight = (xs.length && ys.length) || rowCount <= 4 ? 330 : 120 + (rowCount - 1) * 80;
   const positions = new Map(
     stations.map((station, i) => [
       station.station_id,
@@ -34,7 +35,7 @@ export function NetworkMap({ stations, links, selected, onSelect }: Props) {
             ? 60 + ((station.y - minY) / (maxY - minY)) * 210
             : rowCount === 1
               ? 165
-              : 60 + (Math.floor(i / columns) / (rowCount - 1)) * 210,
+              : 60 + (Math.floor(i / columns) / (rowCount - 1)) * (canvasHeight - 120),
       },
     ]),
   );
@@ -58,17 +59,20 @@ export function NetworkMap({ stations, links, selected, onSelect }: Props) {
         </div>
       ) : (
         <>
-          <div className="network-canvas">
+          <div className={`network-canvas ${canvasHeight > 330 ? 'is-large' : ''}`}>
             <span className="map-caption">
               УСЛОВНАЯ СХЕМА <span> / </span> НЕ ГЕОГРАФИЧЕСКАЯ КАРТА
             </span>
-            <svg viewBox="0 0 780 330" aria-label="Схема базовых станций и переданных связей">
+            <svg
+              viewBox={`0 0 780 ${canvasHeight}`}
+              aria-label="Схема базовых станций и переданных связей"
+            >
               <defs>
                 <pattern id={pattern} width="24" height="24" patternUnits="userSpaceOnUse">
                   <circle cx="1" cy="1" r=".65" fill="#34373d" />
                 </pattern>
               </defs>
-              <rect width="780" height="330" fill={`url(#${pattern})`} />
+              <rect width="780" height={canvasHeight} fill={`url(#${pattern})`} />
               <path
                 className="map-district"
                 d="M0 190 135 160 295 180 410 75 550 95 780 10M110 330 230 215 210 0M440 330 510 210 710 190 780 220"

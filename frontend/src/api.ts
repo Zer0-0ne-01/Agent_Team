@@ -70,6 +70,7 @@ export function createApiClient(base = import.meta.env.VITE_API_BASE_URL || '/ap
       rows(await request('/scenarios', { signal }))
         .filter((s) => typeof s.id === 'string' && typeof s.name === 'string')
         .map((s) => ({
+          synthetic_data: typeof s.synthetic_data === 'boolean' ? s.synthetic_data : undefined,
           id: String(s.id),
           name: String(s.name),
           description: typeof s.description === 'string' ? s.description : '',

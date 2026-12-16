@@ -116,6 +116,7 @@ class TestResult(BaseModel):
 
 
 class Scenario(BaseModel):
+    synthetic_data: bool = True
     id: str
     name: str
     description: str
@@ -138,6 +139,7 @@ TaskResponse = Task
 
 
 class TaskResultResponse(BaseModel):
+    network: dict[str, Any] | None = None
     execution_kind: str | None = None
     provenance: dict[str, Any] | None = None
     history: list[dict[str, Any]] = Field(default_factory=list)
@@ -147,4 +149,3 @@ class TaskResultResponse(BaseModel):
     simulation: dict[str, Any] | None = None
     review: dict[str, Any] | None = None
     metrics: dict[str, float | int | str | None] = Field(default_factory=dict)
-

@@ -22,7 +22,7 @@ import { createDemoClient, demoTasks } from './demo';
 import { readHistory, saveTask } from './storage';
 import { useTask } from './useTask';
 import { useTaskHistory } from './useTaskHistory';
-import { statusLabel, taskHref } from './domain';
+import { statusLabel, taskHref, sourceLabel } from './domain';
 import type { Mode, Scenario, Task, TaskInput } from './domain';
 import { Dashboard } from './components/Dashboard';
 import { TaskList } from './components/TaskList';
@@ -236,20 +236,20 @@ export default function App() {
               <span>Сеть под контролем.</span>
             </h1>
             <p>
-              Команда из трёх агентов анализирует станции, прогнозирует перегрузки и готовит
-              проверенные рекомендации.
+              Выберите данные сети, рассчитайте прогноз нагрузки и сравните результат
+              перераспределения спроса.
             </p>
             <div className="welcome-actions">
-              <button className="button primary" onClick={() => switchMode('demo')}>
+              <button className="button secondary" onClick={() => switchMode('demo')}>
                 Посмотреть демо <ArrowRight size={17} />
               </button>
-              <button className="button secondary" onClick={() => switchMode('live')}>
-                Подключить backend <ArrowUpRight size={17} />
+              <button className="button primary" onClick={() => switchMode('live')}>
+                Работать с данными <ArrowUpRight size={17} />
               </button>
             </div>
             <p className="welcome-note">
               <ShieldCheck size={14} />
-              Синтетические сценарии. Без управления реальной сетью.
+              Исторические данные и сценарии. Без управления реальной сетью.
             </p>
           </div>
           <div className="welcome-art" aria-hidden="true">
@@ -444,7 +444,7 @@ export default function App() {
               <span className={`source-badge ${mode}`}>{mode === 'demo' ? 'DEMO' : 'BACKEND'}</span>
               <span className="synthetic-label">
                 <span className="small-dot" />
-                Синтетические данные
+                {sourceLabel(snapshot.result, mode)}
               </span>
             </div>
           </header>

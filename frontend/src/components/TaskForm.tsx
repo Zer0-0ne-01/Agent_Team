@@ -173,7 +173,11 @@ export function TaskForm({
           <p className="form-source-note">
             {mode === 'demo'
               ? 'Demo: синтетические данные, без запуска агентов.'
-              : 'Синтетический сценарий. Состояние и результат получаем от backend.'}
+              : scenarios.find((s) => s.id === scenario)?.synthetic_data === false
+                ? 'Реальные исторические измерения. Прогноз рассчитывается на сервере; оптимизация без топологии недоступна.'
+                : scenarios.find((s) => s.id === scenario)?.synthetic_data === true
+                  ? 'Синтетические CSV. Прогноз и симуляция рассчитываются на сервере.'
+                  : 'Источник и результат получаем от backend.'}
           </p>
           {error && (
             <div className="notice error-notice" role="alert">

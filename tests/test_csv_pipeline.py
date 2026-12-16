@@ -170,3 +170,53 @@ def test_missing_event_is_reported_instead_of_fabricated(network):
         assert "requested scenario has no observations" in task["error"]
         assert task["status"] == "failed"
         assert result["forecast"] == []
+
+
+def test_persisted_result_keeps_its_original_topology(network):
+    with TestClient(
+        create_app(database_path=network / "tasks.sqlite3", context_root=network)
+    ) as client:
+        task, result = run(client)
+        assert result["network"]["stations"][0]["capacity_mbps"] == 100
+        (network / "data" / "stations.csv").write_text(
+            "station_id,x,y,capacity_mbps\nC,0,0,50\n", encoding="utf-8"
+        )
+        restored = client.get(f"/api/tasks/{task['task_id']}/result").json()
+        assert restored["network"] == result["network"]
+
+
+def test_malformed_empty_links_header_is_rejected(network):
+    (network / "data" / "links.csv").write_text("unexpected_column\n", encoding="utf-8")
+    with TestClient(
+        create_app(database_path=network / "tasks.sqlite3", context_root=network)
+    ) as client:
+        task, result = run(client)
+        assert task["status"] == "failed"
+        assert "links.csv" in task["error"]
+        assert result["forecast"] == []
+
+
+def test_warning_calculation_does_not_publish_an_intermediate_success(
+    network, monkeypatch
+):
+    from backend.csv_pipeline import CsvTaskRunner
+    from backend.database import TaskStore
+    from backend.orchestrator import classify_task
+    from backend.schemas import TaskCreate, TaskStatus
+
+    store = TaskStore(network / "tasks.sqlite3")
+    store.initialize()
+    payload = TaskCreate(prompt="Check", scenario_id="peak")
+    task = store.create(payload, classify_task(payload.prompt))
+    store.save_result(task.task_id, "execution", {"kind": "csv"})
+    observed = []
+    original = store.update_status
+
+    def poll_after_update(task_id, status):
+        original(task_id, status)
+        observed.append(store.get(task_id).status)
+
+    monkeypatch.setattr(store, "update_status", poll_after_update)
+    CsvTaskRunner(store, network).execute(task.task_id)
+    assert store.get(task.task_id).status == TaskStatus.COMPLETED_WITH_WARNINGS
+    assert TaskStatus.COMPLETED not in observed

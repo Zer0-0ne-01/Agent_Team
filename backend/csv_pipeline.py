@@ -32,6 +32,13 @@ def read_csv_file(data_dir: Path, name: str) -> tuple[list[dict], bytes]:
     reader = csv.DictReader(io.StringIO(content.decode("utf-8-sig"), newline=""))
     if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
         raise ValueError(f"{name}: invalid header")
+    required = {
+        "stations.csv": {"station_id", "capacity_mbps"},
+        "links.csv": {"source_id", "target_id", "max_transfer_mbps"},
+        "traffic.csv": {"timestamp", "station_id", "demand_mbps", "available"},
+    }.get(name, set())
+    if not required <= set(reader.fieldnames):
+        raise ValueError(f"{name}: missing required columns")
     records = list(reader)
     if any(None in row or None in row.values() for row in records):
         raise ValueError(f"{name}: invalid column count")
@@ -205,6 +212,9 @@ class CsvTaskRunner:
             self.store.update_status(task_id, TaskStatus.ANALYZING)
             self.store.update_agent_status(task_id, agent, "running")
             stations, links, traffic, digest = load_network(self.root / "data")
+            self.store.save_result(
+                task_id, "network", {"stations": stations, "links": links}
+            )
             anchor, snapshot = _slice(traffic, task.scenario_id)
             history = [row for row in traffic if row["timestamp"] <= anchor]
             self.store.update_agent_status(task_id, agent, "completed")
@@ -341,9 +351,10 @@ class CsvTaskRunner:
             )
             self.store.update_agent_status(task_id, agent, "completed")
             self.store.update_agent_status(task_id, "reviewer", "skipped")
-            self.store.update_status(task_id, TaskStatus.COMPLETED)
             if simulation["warnings"]:
                 self.store.set_warning(task_id, "; ".join(simulation["warnings"]))
+            else:
+                self.store.update_status(task_id, TaskStatus.COMPLETED)
         except (ValueError, KeyError, OSError, UnicodeError, csv.Error) as exc:
             self.store.fail(task_id, f"CSV: {exc}", agent=agent)
         except Exception as exc:

@@ -4,7 +4,7 @@ import { Dashboard } from '../components/Dashboard';
 import { NetworkMap } from '../components/NetworkMap';
 import { createApiClient } from '../api';
 import { demoTasks } from '../demo';
-import { normalizeNetwork } from '../domain';
+import { normalizeNetwork, normalizeResult } from '../domain';
 import type { StationView, TaskResult } from '../domain';
 const base = {
   scenarios: [],
@@ -96,4 +96,45 @@ describe('network data completeness', () => {
     fireEvent.click(nodes[19]);
     expect(selected).toBe('BS-20');
   });
+});
+
+it('spaces large observed networks without overlapping station rows', () => {
+  const stations: StationView[] = Array.from({ length: 73 }, (_, i) => ({
+    station_id: `Site ${i}`,
+    x: null,
+    y: null,
+    capacity_mbps: null,
+    load: 30,
+    level: 'normal',
+    demand: null,
+  }));
+  const { container } = render(
+    <NetworkMap stations={stations} links={[]} selected="Site 0" onSelect={() => {}} />,
+  );
+  const rings = Array.from(container.querySelectorAll('.station-ring'));
+  const rows = [...new Set(rings.map((node) => Number(node.getAttribute('cy'))))].sort(
+    (a, b) => a - b,
+  );
+  expect(rows.every((y, i) => i === 0 || y - rows[i - 1] >= 70)).toBe(true);
+});
+
+it('uses the calculation network snapshot instead of changed source files', async () => {
+  const client = {
+    ...createApiClient(),
+    getNetwork: async () =>
+      normalizeNetwork({ stations: [{ station_id: 'changed', capacity_mbps: 50 }] }),
+  };
+  render(
+    <Dashboard
+      {...base}
+      client={client}
+      task={{ ...demoTasks[0], task_id: 'persisted' }}
+      result={normalizeResult({
+        network: { stations: [{ station_id: 'original', capacity_mbps: 100 }], links: [] },
+        forecast: [],
+      })}
+    />,
+  );
+  expect(await screen.findByRole('button', { name: /Станция original/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Станция changed/ })).not.toBeInTheDocument();
 });

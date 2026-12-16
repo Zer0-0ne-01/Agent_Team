@@ -15,8 +15,10 @@ export interface Task {
   created_at: string;
   updated_at: string;
   input?: TaskInput;
+  execution_kind?: string;
 }
 export interface Scenario {
+  synthetic_data?: boolean;
   id: string;
   name: string;
   description: string;
@@ -57,6 +59,9 @@ export interface HistoryPoint {
 }
 export type Data = Record<string, unknown>;
 export interface TaskResult {
+  network?: Network | null;
+  execution_kind?: string;
+  provenance?: Data | null;
   analysis?: Data | null;
   diff?: string | null;
   forecast: Forecast[];
@@ -223,6 +228,9 @@ export function normalizeResult(value: unknown): TaskResult {
         }))
     : undefined;
   return {
+    execution_kind: typeof data.execution_kind === 'string' ? data.execution_kind : undefined,
+    provenance: data.provenance ? object(data.provenance) : null,
+    network: data.network ? normalizeNetwork(data.network) : null,
     history,
     analysis: data.analysis ? object(data.analysis) : null,
     diff: typeof data.diff === 'string' ? data.diff : null,
@@ -244,6 +252,17 @@ export function taskFromJson(value: unknown): Task {
   );
   return {
     task_id: data.task_id,
+    execution_kind: typeof data.execution_kind === 'string' ? data.execution_kind : undefined,
+    input:
+      typeof object(data.input).prompt === 'string' &&
+      typeof object(data.input).scenario_id === 'string' &&
+      [15, 30, 60].includes(Number(object(data.input).horizon_min))
+        ? {
+            prompt: String(object(data.input).prompt),
+            scenario_id: String(object(data.input).scenario_id),
+            horizon_min: Number(object(data.input).horizon_min),
+          }
+        : undefined,
     status: data.status,
     agent_statuses: agents,
     iteration:
@@ -258,4 +277,14 @@ export function taskFromJson(value: unknown): Task {
 }
 export function taskHref(mode: Mode, id: string, page = 'overview') {
   return `#/${mode}/tasks/${encodeURIComponent(id)}/${page}`;
+}
+
+export function sourceLabel(result: TaskResult | null, mode: Mode) {
+  if (mode === 'demo' || result?.provenance?.synthetic_data === true) return 'Синтетические данные';
+  if (result?.provenance?.synthetic_data === false) return 'Реальные измерения';
+  return 'Источник данных не подтверждён';
+}
+
+export function observationTime(value: string, unspecified: boolean) {
+  return Date.parse(unspecified && !/(Z|[+-]\d{2}:\d{2})$/i.test(value) ? `${value}Z` : value);
 }

@@ -13,6 +13,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 
 from backend.csv_pipeline import CsvTaskRunner, read_csv_file
 from backend.database import TaskNotFoundError, TaskStore
+from backend.lte_data import LTE_FILE, LteTaskRunner, lte_network
 from backend.orchestrator import AgentServices, TaskOrchestrator, classify_task
 from backend.schemas import (
     Scenario,
@@ -27,23 +28,23 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 _SCENARIOS = (
     Scenario(
         id="normal",
-        name="Обычная нагрузка",
-        description="Синтетический сценарий штатной работы сети.",
+        name="CSV: последний срез",
+        description="Последние наблюдения синтетической сети из CSV.",
     ),
     Scenario(
         id="peak",
-        name="Час пик",
-        description="Синтетический сценарий повышенного спроса.",
+        name="CSV: максимальный спрос",
+        description="Срез синтетического архива с максимальным суммарным спросом.",
     ),
     Scenario(
         id="event",
-        name="Массовое мероприятие",
-        description="Синтетический сценарий локального всплеска спроса.",
+        name="CSV: событие в архиве",
+        description="Срез с отметкой события из синтетического CSV.",
     ),
     Scenario(
         id="station_failure",
-        name="Отказ станции",
-        description="Синтетический сценарий недоступности станции.",
+        name="CSV: отказ в архиве",
+        description="Срез с фактически отмеченным отказом в синтетическом CSV.",
     ),
 )
 _SCENARIO_IDS = {scenario.id for scenario in _SCENARIOS}
@@ -77,6 +78,7 @@ def create_app(
     if mode not in {"csv", "agents"}:
         raise ValueError("execution_mode must be csv or agents")
     csv_runner = CsvTaskRunner(store, Path(context_root))
+    lte_runner = LteTaskRunner(store, Path(context_root))
     active_tracker = tracker if tracker is not None else GitVerseTaskTracker.from_environment()
     if mode == "csv":
         active_tracker = None
@@ -131,10 +133,21 @@ def create_app(
 
     @app.get("/api/scenarios", response_model=list[Scenario])
     def list_scenarios() -> list[Scenario]:
-        return list(_SCENARIOS)
+        scenarios = list(_SCENARIOS)
+        if mode == "csv" and (Path(context_root) / "real_data" / LTE_FILE).is_file():
+            scenarios.extend([
+                Scenario(id="lte_latest", name="LTE: последний срез измерений", description="Реальные исторические измерения радиоресурсов. Без симуляции топологии.", synthetic_data=False),
+                Scenario(id="lte_peak", name="LTE: максимальная загрузка архива", description="Реальные измерения при максимальной суммарной загрузке секторов.", synthetic_data=False),
+            ])
+        return scenarios
 
     @app.get("/api/scenarios/{scenario_id}/stations")
     def get_scenario_stations(scenario_id: str) -> dict[str, object]:
+        if scenario_id in {"lte_latest", "lte_peak"} and mode == "csv":
+            try:
+                return lte_network(Path(context_root), scenario_id)
+            except (OSError, ValueError, UnicodeError, KeyError, csv.Error) as exc:
+                raise HTTPException(status_code=503, detail="LTE measurement data could not be read") from exc
         if scenario_id not in _SCENARIO_IDS:
             raise HTTPException(status_code=404, detail="Scenario not found")
         root = Path(context_root).resolve()
@@ -175,13 +188,14 @@ def create_app(
     def create_task(
         payload: TaskCreate, background_tasks: BackgroundTasks
     ) -> TaskResponse:
-        if payload.scenario_id not in _SCENARIO_IDS:
+        if payload.scenario_id not in {scenario.id for scenario in list_scenarios()}:
             raise HTTPException(status_code=422, detail="Unknown scenario_id")
         task = store.create(payload, classify_task(payload.prompt))
         if task is None:
             raise RuntimeError("Task was not persisted")
         store.save_result(task.task_id, "execution", {"kind": mode})
-        background_tasks.add_task(csv_runner.execute if mode == "csv" else orchestrator.execute, task.task_id)
+        runner = lte_runner if payload.scenario_id.startswith("lte_") else csv_runner
+        background_tasks.add_task(runner.execute if mode == "csv" else orchestrator.execute, task.task_id)
         return store.get(task.task_id)
 
     @app.get("/api/tasks/{task_id}", response_model=TaskResponse)
@@ -207,6 +221,7 @@ def create_app(
                 "evidence": tests.get("evidence", {}),
             }
         return TaskResultResponse(
+            network=result.get("network"),
             execution_kind=result.get("execution", {}).get("kind"),
             provenance=result.get("provenance"),
             history=result.get("history", []),

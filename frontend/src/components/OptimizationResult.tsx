@@ -1,7 +1,13 @@
 import { ArrowDownRight, ArrowUpRight, ArrowRight, CircleAlert } from 'lucide-react';
 import { formatNumber, numberValue, object, reduction, rows, strings } from '../domain';
 import type { Data } from '../domain';
-export function OptimizationResult({ simulation }: { simulation: Data | null | undefined }) {
+export function OptimizationResult({
+  simulation,
+  unavailableReason,
+}: {
+  simulation: Data | null | undefined;
+  unavailableReason?: string;
+}) {
   const comparison = object(simulation?.comparison),
     before = object(comparison.baseline),
     after = object(comparison.optimized);
@@ -28,8 +34,12 @@ export function OptimizationResult({ simulation }: { simulation: Data | null | u
       {!simulation ? (
         <div className="empty-visual short">
           <ArrowRight size={26} />
-          <h3>Ожидаем результат симулятора</h3>
-          <p>Сравнение появится после фактического расчёта.</p>
+          <h3>
+            {unavailableReason
+              ? 'Симуляция недоступна для источника'
+              : 'Ожидаем результат симулятора'}
+          </h3>
+          <p>{unavailableReason || 'Сравнение появится после фактического расчёта.'}</p>
         </div>
       ) : (
         <>
@@ -89,7 +99,7 @@ export function OptimizationResult({ simulation }: { simulation: Data | null | u
                   <strong>{String(transfer.source_id || '—')}</strong>
                   <ArrowRight size={13} />
                   <strong>{String(transfer.target_id || '—')}</strong>
-                  <span>{formatNumber(transfer.mbps, 1)} Мбит/с</span>
+                  <span>{formatNumber(transfer.mbps ?? transfer.amount_mbps, 1)} Мбит/с</span>
                 </div>
               ))}
             </div>

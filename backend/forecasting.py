@@ -100,11 +100,19 @@ def evaluate_last_value(
                 for previous, current in itertools.pairwise(timestamps)
             ):
                 raise ValueError(f"{station_id} traffic must use consecutive 5-minute steps")
+            available_origins = []
+            last_available = None
+            for observation in ordered:
+                if _as_bool(observation.get("available", True)):
+                    last_available = observation
+                available_origins.append(last_available)
             test_start = int(len(ordered) * 0.85)
             capacity = capacity_by_id[station_id]
             for target_index in range(test_start + step_count, len(ordered)):
                 target = ordered[target_index]
-                origin = ordered[target_index - step_count]
+                origin = available_origins[target_index - step_count]
+                if origin is None:
+                    continue
                 if not _as_bool(target.get("available", True)):
                     continue
                 actual = _finite_nonnegative(target["demand_mbps"], "demand_mbps")
