@@ -182,10 +182,17 @@ export function TaskForm({
                   : 'Источник и результат получаем от backend.'}
           </p>
           {mode === 'live' && (
-            <label className="form-source-note">
-              <input type="checkbox" checked={useLLM} disabled={submitting}
-                onChange={(e) => setUseLLM(e.target.checked)} />
-              Отправить текст задачи (до 500 символов) и сводку в OpenRouter · 3 бесплатных агента
+            <label className="llm-option">
+              <input
+                type="checkbox"
+                checked={useLLM}
+                disabled={submitting}
+                onChange={(e) => setUseLLM(e.target.checked)}
+              />
+              <span>
+                <strong>Подключить OpenRouter</strong>
+                Три бесплатных агента получат до 500 символов задачи и сводку расчёта.
+              </span>
             </label>
           )}
           {error && (

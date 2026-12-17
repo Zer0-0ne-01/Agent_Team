@@ -41,7 +41,12 @@ export function createApiClient(base = import.meta.env.VITE_API_BASE_URL || '/ap
           ? detail
           : Array.isArray(detail)
             ? rows(detail)
-                .map((d) => String(d.msg || 'Ошибка валидации'))
+                .map((d) => {
+                  const field = Array.isArray(d.loc) ? d.loc.slice(1).join('.') : '';
+                  if (field === 'use_llm' && d.type === 'extra_forbidden')
+                    return 'Backend не поддерживает use_llm. Обновите проект и перезапустите start_site.py.';
+                  return [field, d.msg || 'Ошибка валидации'].filter(Boolean).join(': ');
+                })
                 .join('; ')
             : `Ошибка API: ${response.status}`;
       throw new ApiError(message, response.status);

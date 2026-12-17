@@ -1,6 +1,7 @@
 """Start the local dashboard with a project venv and locked frontend packages."""
 
 import argparse
+import json
 import os
 import shutil
 import socket
@@ -14,6 +15,26 @@ ROOT = Path(__file__).resolve().parent
 FRONT = ROOT / "frontend"
 WINDOWS = os.name == "nt"
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if WINDOWS else "bin/python")
+
+
+def check_task_contract(schema):
+    body = schema["paths"]["/api/tasks"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"]
+    model = schema["components"]["schemas"][body["$ref"].split("/")[-1]]
+    fields = model["properties"]
+    expected = {
+        "prompt": "string",
+        "scenario_id": "string",
+        "horizon_min": "integer",
+        "use_llm": "boolean",
+    }
+    if model.get("additionalProperties") is not False or any(
+        fields.get(name, {}).get("type") != kind for name, kind in expected.items()
+    ):
+        raise SystemExit(
+            "Incompatible POST /api/tasks schema. Check backend version and use_llm."
+        )
 
 
 def main():
@@ -63,7 +84,9 @@ def main():
     for port in (8000, 5173):
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
-                raise SystemExit(f"Port {port} is already in use. Stop the existing service first.")
+                raise SystemExit(
+                    f"Port {port} is already in use. Stop the existing service first."
+                )
     processes = []
     try:
         for command, cwd, url in [
@@ -89,15 +112,34 @@ def main():
         ]:
             child = env.copy()
             if cwd == ROOT:
-                for key in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "OPENROUTER_MODEL"):
+                for key in (
+                    "OPENROUTER_API_KEY",
+                    "OPENROUTER_BASE_URL",
+                    "OPENROUTER_MODEL",
+                ):
                     if key in os.environ:
                         child[key] = os.environ[key]
+            else:
+                child["VITE_API_BASE_URL"] = "/api"
+                child["VITE_PROXY_TARGET"] = "http://127.0.0.1:8000"
+                child["VITE_DEMO_ONLY"] = "false"
             processes.append(subprocess.Popen(command, cwd=cwd, env=child))
             for _ in range(100):
                 if any(p.poll() is not None for p in processes):
                     raise SystemExit("Service exited during startup")
                 try:
                     with urlopen(url, timeout=1):
+                        if cwd == ROOT:
+                            with urlopen(
+                                "http://127.0.0.1:8000/openapi.json", timeout=3
+                            ) as response:
+                                check_task_contract(json.load(response))
+                        else:
+                            with urlopen(url + "api/health", timeout=2) as response:
+                                if json.load(response).get("status") != "ok":
+                                    raise SystemExit(
+                                        "Vite API proxy health check failed"
+                                    )
                         print(url, flush=True)
                     break
                 except OSError:
