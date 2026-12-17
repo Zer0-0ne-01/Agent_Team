@@ -9,8 +9,35 @@ from backend.main import create_app
 from backend.router import advise
 from backend.schemas import MLResult, TaskCreate, TestResult
 from backend.services import local_services
+from start_site import check_task_contract
 
 TASK = TaskCreate(prompt="Forecast traffic", scenario_id="normal")
+
+
+def test_launcher_detects_previous_contract():
+    schema = create_app(database_path=":memory:").openapi()
+    check_task_contract(schema)
+    del schema["components"]["schemas"]["TaskCreate"]["properties"]["use_llm"]
+    with pytest.raises(SystemExit, match="use_llm"):
+        check_task_contract(schema)
+
+
+@pytest.mark.parametrize(
+    "extra", [{"use_llm": "true"}, {"use_llm": 1}, {"unexpected": False}]
+)
+def test_post_rejects_non_boolean_and_unknown_options(extra):
+    with TestClient(create_app(database_path=":memory:")) as client:
+        response = client.post(
+            "/api/tasks",
+            json={
+                "prompt": "LTE",
+                "scenario_id": "lte_latest",
+                "horizon_min": 15,
+                **extra,
+            },
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", next(iter(extra))]
 
 
 @pytest.mark.parametrize("fail", [True, False])

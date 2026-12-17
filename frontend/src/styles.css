@@ -1879,7 +1879,7 @@ select {
   margin-bottom: 20px;
   color: #a2aab9;
 }
-.task-modal input,
+.task-modal input:not([type='checkbox']),
 .task-modal textarea,
 .task-modal select {
   width: 100%;
@@ -1901,8 +1901,39 @@ select {
 }
 .form-two-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 17px;
+}
+.form-two-columns > div,
+.task-modal {
+  min-width: 0;
+}
+.llm-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: #b8bfcd;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.llm-option strong {
+  display: block;
+  color: #eeeef2;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.llm-option input[type='checkbox'] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 2px 0 0;
+  accent-color: #b69af7;
+  cursor: pointer;
 }
 .scenario-description {
   color: #98a3b6;
@@ -2631,7 +2662,11 @@ select {
     font-size: 16px;
   }
   .form-two-columns {
+    grid-template-columns: minmax(0, 1fr);
     gap: 11px;
+  }
+  .modal-footer {
+    flex-wrap: wrap;
   }
   .form-two-columns select {
     font-size: 13px;
