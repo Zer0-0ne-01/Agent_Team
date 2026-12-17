@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { createApiClient } from './api';
-import { createDemoClient, demoTasks } from './demo';
+import { createDemoClient, demoTasks, demoHistory } from './demo';
 import { readHistory, saveTask } from './storage';
 import { useTask } from './useTask';
 import { useTaskHistory } from './useTaskHistory';
@@ -33,9 +33,14 @@ interface Route {
   page: 'overview' | 'tasks' | 'report';
   id: string | null;
 }
+function publicDemoEnabled() {
+  return import.meta.env.MODE === 'public-demo' || import.meta.env.VITE_DEMO_ONLY === 'true';
+}
 function readRoute(): Route {
   const parts = window.location.hash.replace(/^#\/?/, '').split('/'),
     mode = parts[0] === 'demo' ? 'demo' : parts[0] === 'live' ? 'live' : null;
+  if (publicDemoEnabled() && (mode !== 'demo' || parts[1] !== 'tasks'))
+    return { mode: 'demo', page: 'overview', id: demoTasks[0].task_id };
   if (!mode) return { mode: null, page: 'overview', id: null };
   try {
     return {
@@ -58,15 +63,20 @@ function mergeTasks(tasks: Task[], task: Task) {
 function initialHistory() {
   const stored = readHistory('demo');
   return {
-    demo: [...stored, ...demoTasks.filter((t) => !stored.some((s) => s.task_id === t.task_id))],
+    demo: demoHistory(stored),
     live: readHistory('live'),
   };
 }
 export default function App() {
+  const demoOnly = publicDemoEnabled();
   const [route, setRoute] = useState(readRoute),
     [history, setHistory] = useState(initialHistory),
     [formOpen, setFormOpen] = useState(false),
     [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (demoOnly && !window.location.hash.startsWith('#/demo/'))
+      window.history.replaceState(null, '', taskHref('demo', demoTasks[0].task_id));
+  }, [demoOnly, route]);
   const [connectionAttempt, setConnectionAttempt] = useState(0),
     [storageError, setStorageError] = useState(false);
   const [connection, setConnection] = useState<{
@@ -206,7 +216,7 @@ export default function App() {
     navigate(taskHref(mode, created.task_id));
   }
   function switchMode(next: Mode) {
-    const latest = history[next][0];
+    const latest = next === 'demo' ? demoTasks[0] : history[next][0];
     navigate(latest ? taskHref(next, latest.task_id) : `#/${next}/overview`);
   }
   if (!mode)
@@ -395,13 +405,15 @@ export default function App() {
               >
                 Demo
               </button>
-              <button
-                aria-pressed={mode === 'live'}
-                className={mode === 'live' ? 'active' : ''}
-                onClick={() => switchMode('live')}
-              >
-                Backend
-              </button>
+              {!demoOnly && (
+                <button
+                  aria-pressed={mode === 'live'}
+                  className={mode === 'live' ? 'active' : ''}
+                  onClick={() => switchMode('live')}
+                >
+                  Backend
+                </button>
+              )}
             </div>
             <div className="sidebar-source">
               <i className={`small-dot ${connection.error ? 'disconnected' : ''}`} />

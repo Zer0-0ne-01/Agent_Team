@@ -23,16 +23,26 @@ describe('demo evidence', () => {
     vi.setSystemTime(new Date('2026-12-11T00:00:12Z'));
     expect(object((await client.getResult(task.task_id)).review).status).toBe('approved');
   });
-  it('has no available reserve on outgoing neighbours in the no-reserve scenario', async () => {
+  it('keeps demand and transfer limits consistent in the successful example', async () => {
     const client = createDemoClient(),
-      network = await client.getNetwork('station_failure');
-    const simulation = (await client.getResult('demo-reserve-002')).simulation;
-    const states = rows(simulation?.before);
-    const neighbours = network.links
-      .filter((link) => link.source_id === 'BS-07')
-      .map((link) => states.find((state) => state.station_id === link.target_id));
-    expect(neighbours.length).toBeGreaterThan(0);
-    expect(neighbours.every((state) => state?.reserve_mbps === 0)).toBe(true);
-    expect(rows(simulation?.transfers)).toHaveLength(0);
+      network = await client.getNetwork('peak');
+    const simulation = (await client.getResult('demo-peak-001')).simulation;
+    const before = rows(simulation?.before),
+      after = rows(simulation?.after);
+    const timestamps = [...new Set(before.map((row) => row.timestamp))];
+    for (const timestamp of timestamps) {
+      const sum = (states: typeof before) =>
+        states
+          .filter((row) => row.timestamp === timestamp)
+          .reduce((total, row) => total + Number(row.demand_mbps), 0);
+      expect(sum(after)).toBe(sum(before));
+    }
+    for (const transfer of rows(simulation?.transfers)) {
+      const link = network.links.find(
+        (link) => link.source_id === transfer.source_id && link.target_id === transfer.target_id,
+      );
+      expect(link).toBeDefined();
+      expect(Number(transfer.mbps)).toBeLessThanOrEqual(link!.max_transfer_mbps!);
+    }
   });
 });

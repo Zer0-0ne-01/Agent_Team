@@ -45,7 +45,7 @@ python -m ruff check backend ml tests
 
 В CI эти команды запускаются после установки `backend/requirements.txt` и
 `ml/requirements.txt`.
-Локально выполнены 43 теста backend/ML, 52 теста frontend, Ruff и production-сборка. Браузерная приёмка использует настоящий FastAPI без подмены ответов.
+Локально выполнены 43 теста backend/ML, 59 тестов frontend, Ruff и production-сборка. Браузерная приёмка использует настоящий FastAPI без подмены ответов.
 
 ## Безопасность и границы
 
