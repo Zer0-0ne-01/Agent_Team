@@ -18,6 +18,7 @@ from backend.schemas import TaskCreate, TaskStatus
 logger = logging.getLogger(__name__)
 
 LTE_FILE = "Dataset_01_LTE_2100.csv"
+LTE_SHA256 = "295360ceb081973fe34a137177ac64a83ac8d6663b6f8c5b3d215439f286a3fd"
 SOURCE_URL = "https://doi.org/10.5281/zenodo.17815388"
 ARCHIVE_URL = "https://zenodo.org/records/17815388/files/Dataset_01.zip?download=1"
 ARCHIVE_MD5 = "cba4e8c2887c0d9382c6a63736fe5ad5"
@@ -34,13 +35,6 @@ def load_lte(root: Path) -> tuple[list[dict], dict]:
     seen = set()
     missing = 0
     for row in records:
-        raw = row["4G RB utilization"].strip()
-        if not raw:
-            missing += 1
-            continue
-        value = float(raw)
-        if not math.isfinite(value) or not 0 <= value <= 100:
-            raise ValueError("LTE CSV: RB utilization must be between 0 and 100")
         site, sector = row["Base station"].strip(), row["Sector"].strip()
         stamp = datetime.fromisoformat(row["Timestamp"])
         if not site or not sector or stamp.tzinfo is not None:
@@ -51,14 +45,30 @@ def load_lte(root: Path) -> tuple[list[dict], dict]:
         if pair in seen:
             raise ValueError("LTE CSV: duplicate station timestamp")
         seen.add(pair)
+        raw = row["4G RB utilization"].strip()
+        if not raw:
+            missing += 1
+            continue
+        value = float(raw)
+        if not math.isfinite(value) or not 0 <= value <= 100:
+            raise ValueError("LTE CSV: RB utilization must be between 0 and 100")
         points.append(
-            {"station_id": identity, "timestamp": timestamp, "load_pct": value}
+            {"station_id": identity, "timestamp": timestamp, "load_pct": value,
+             "site": site, "sector": sector}
         )
     if not points:
         raise ValueError("LTE CSV: no valid measurements")
     points.sort(key=lambda point: (point["timestamp"], point["station_id"]))
     return points, {
         "source": LTE_FILE,
+        "columns": {"site": "Base station", "sector": "Sector", "timestamp": "Timestamp",
+                    "load_pct": "4G RB utilization"},
+        "archive_member": "Dataset_01/Baseband_02/" + LTE_FILE,
+        "verified_source": hashlib.sha256(content).hexdigest() == LTE_SHA256,
+        "sites_total": len({r["Base station"].strip() for r in records}),
+        "sectors_total": len({key for key, _ in seen}),
+        "sites_measured": len({p["site"] for p in points}),
+        "sectors_measured": len({p["station_id"] for p in points}),
         "source_url": SOURCE_URL,
         "synthetic_data": False,
         "method": "last-value-rb-v1",
@@ -199,6 +209,20 @@ class LteTaskRunner(CsvTaskRunner):
             agent = "ml_engineer"
             self.store.update_status(task_id, TaskStatus.DEVELOPING)
             self.store.update_agent_status(task_id, agent, "running")
+            if provenance["verified_source"]:
+                from ml.lte import train
+
+                predictions, metrics, evaluation = train(history, task.horizon_min)
+                analysis = self.store.get_result(task_id)["analysis"]
+                alerts = evaluation["early_warning_ids"]
+                analysis["findings"].append("Раннее предупреждение по росту нагрузки: " + (", ".join(alerts) or "нет сигналов"))
+                analysis["risks"].append("Сигнал тренда экспериментальный. Порог 85% относится к радиоресурсам.")
+                self.store.save_result(task_id, "analysis", analysis)
+                provenance.update(method=metrics["model_version"], evaluation=evaluation)
+                self.store.save_result(task_id, "provenance", provenance)
+            else:
+                predictions = {p["station_id"]: p["load_pct"] for p in snapshot}
+                metrics = _evaluate(history, task.horizon_min)
             target = (
                 datetime.fromisoformat(anchor) + timedelta(minutes=task.horizon_min)
             ).isoformat()
@@ -207,14 +231,13 @@ class LteTaskRunner(CsvTaskRunner):
                     "station_id": point["station_id"],
                     "forecast_at": target,
                     "horizon_min": task.horizon_min,
-                    "predicted_load_pct": point["load_pct"],
+                    "predicted_load_pct": predictions[point["station_id"]],
                     "predicted_demand_mbps": None,
-                    "risk": point["load_pct"] > 85,
-                    "model_version": "last-value-rb-v1",
+                    "risk": predictions[point["station_id"]] > 85,
+                    "model_version": metrics["model_version"],
                 }
                 for point in snapshot
             ]
-            metrics = _evaluate(history, task.horizon_min)
             self.store.save_result(
                 task_id, "ml", {"forecast": forecast, "metrics": metrics}
             )
@@ -228,6 +251,13 @@ class LteTaskRunner(CsvTaskRunner):
                     point["timestamp"] <= anchor for point in history
                 ),
             }
+            checks["forecast"] = len(forecast) == len(snapshot) and all(
+                math.isfinite(p["predicted_load_pct"]) and 0 <= p["predicted_load_pct"] <= 100
+                and p["predicted_demand_mbps"] is None for p in forecast)
+            if provenance["verified_source"]:
+                checks["evaluation"] = evaluation["start"] < evaluation["validation_start"] < evaluation["test_start"] < evaluation["end"] == anchor and metrics["sample_count"] > 0
+            if not all(checks.values()):
+                raise ValueError("LTE quality checks failed")
             self.store.save_result(
                 task_id,
                 "tests",
@@ -246,6 +276,10 @@ class LteTaskRunner(CsvTaskRunner):
             )
             self.store.update_agent_status(task_id, "runner", "skipped")
             self.store.update_agent_status(task_id, "reviewer", "skipped")
+            if task.use_llm:
+                from backend.router import review_task
+                if not review_task(self.store, task_id, task):
+                    return
             self.store.set_warning(task_id, LIMITATION)
         except (ValueError, KeyError, OSError, UnicodeError, csv.Error) as exc:
             self.store.fail(task_id, f"LTE CSV: {exc}", agent=agent)
@@ -262,7 +296,10 @@ def _main() -> None:
     parser.parse_args()
     destination = Path(__file__).resolve().parents[1] / "real_data" / LTE_FILE
     if destination.exists():
-        raise SystemExit(f"File already exists: {destination}")
+        if hashlib.sha256(destination.read_bytes()).hexdigest() != LTE_SHA256:
+            raise SystemExit("Existing LTE CSV checksum mismatch. File preserved.")
+        print("Verified", destination)
+        return
     with urlopen(ARCHIVE_URL, timeout=30) as response:
         archive = response.read(9_000_001)
     if len(archive) > 9_000_000 or hashlib.md5(archive).hexdigest() != ARCHIVE_MD5:
@@ -272,8 +309,11 @@ def _main() -> None:
         if member.file_size > 50_000_000:
             raise SystemExit("LTE source exceeds 50 MB")
         content = bundle.read(member)
+    if hashlib.sha256(content).hexdigest() != LTE_SHA256:
+        raise SystemExit("LTE CSV checksum mismatch")
     destination.parent.mkdir(exist_ok=True)
-    destination.write_bytes(content)
+    with destination.open("xb") as stream:
+        stream.write(content)
     print(destination)
 
 

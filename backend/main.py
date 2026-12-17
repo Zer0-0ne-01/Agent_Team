@@ -195,6 +195,8 @@ def create_app(
     ) -> TaskResponse:
         if payload.scenario_id not in {scenario.id for scenario in list_scenarios()}:
             raise HTTPException(status_code=422, detail="Unknown scenario_id")
+        if payload.use_llm and mode != "csv":
+            raise HTTPException(status_code=503, detail="OpenRouter unavailable in this configuration")
         task = store.create(payload, classify_task(payload.prompt))
         if task is None:
             raise RuntimeError("Task was not persisted")

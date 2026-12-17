@@ -32,7 +32,8 @@ const labels: Record<string, string> = {
   skipped: 'Не запускался',
 };
 export function AgentStatus({ task }: { task: Task | null }) {
-  const computed = task?.execution_kind === 'csv';
+  const llm = task?.input?.use_llm;
+  const computed = task?.execution_kind === 'csv' && !llm;
   const names: Record<string, string> = {
     analyst: 'Анализ CSV',
     data_engineer: 'Подготовка данных',
@@ -46,7 +47,7 @@ export function AgentStatus({ task }: { task: Task | null }) {
   return (
     <section className="agents" aria-label={computed ? 'Этапы расчёта' : 'Команда агентов'}>
       {agents.map(({ key, name, role, color, Icon }, i) => {
-        const status = task?.agent_statuses[key] || 'pending';
+        const status = task?.agent_statuses[llm ? `llm_${key}` : key] || 'pending';
         return (
           <article
             className={`agent-card ${color} ${status === 'running' ? 'is-running' : ''}`}
@@ -69,7 +70,7 @@ export function AgentStatus({ task }: { task: Task | null }) {
             </div>
             <div className="agent-content">
               <h3>{computed ? names[key] : name}</h3>
-              <p>{computed ? roles[key] : role}</p>
+              <p>{llm ? 'OpenRouter · рекомендации' : computed ? roles[key] : role}</p>
               <div className={`agent-state ${status}`}>
                 <span className="small-dot" />
                 {labels[status] || status}

@@ -14,7 +14,7 @@ export function DataProvenance({ result, mode }: { result: TaskResult | null; mo
     <section className="panel data-provenance" aria-label="Источник расчёта">
       <div className="panel-heading">
         <div>
-          <div className="eyebrow">РАСЧЁТ ПО ДАННЫМ</div>
+          <div className="eyebrow">{mode === 'demo' ? 'Demo' : data.synthetic_data === false ? 'Real Data' : data.synthetic_data === true ? 'Synthetic' : 'РАСЧЁТ ПО ДАННЫМ'}</div>
           <h2>{sourceLabel(result, mode)}</h2>
         </div>
         <Database size={19} />

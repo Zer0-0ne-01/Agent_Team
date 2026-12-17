@@ -60,6 +60,7 @@ export function createApiClient(base = import.meta.env.VITE_API_BASE_URL || '/ap
           method: 'POST',
           body: JSON.stringify({
             prompt: input.prompt,
+            ...(input.use_llm ? { use_llm: true } : {}),
             scenario_id: input.scenario_id,
             horizon_min: input.horizon_min,
           }),

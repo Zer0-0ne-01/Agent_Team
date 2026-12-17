@@ -104,6 +104,17 @@ export function FinalReport({
           <span>{task.error}</span>
         </div>
       )}
+      {Array.isArray(analysis.llm_attempts) && analysis.llm_attempts.length > 0 && (
+        <details className="panel">
+          <summary>OpenRouter · попытки и проверка ответов</summary>
+          {analysis.llm_attempts.map((item, index) => {
+            const attempt = object(item);
+            return <p key={index} className="panel-note">
+              {String(attempt.role)} · {String(attempt.model)} · HTTP {String(attempt.http ?? '—')} · {String(attempt.outcome)} · {String(attempt.elapsed_ms)} мс
+            </p>;
+          })}
+        </details>
+      )}
       <DataProvenance result={result} mode={mode} />
       <div className="report-top">
         <section className="panel">

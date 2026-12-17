@@ -237,7 +237,7 @@ class CsvTaskRunner:
                     ],
                     "risks": [
                         assumption,
-                        "LLM и независимый Sandbox Runner не запускались.",
+                        "Независимый Sandbox Runner не запускался.",
                     ],
                 },
             )
@@ -352,6 +352,10 @@ class CsvTaskRunner:
             )
             self.store.update_agent_status(task_id, agent, "completed")
             self.store.update_agent_status(task_id, "reviewer", "skipped")
+            if task.use_llm:
+                from backend.router import review_task
+                if not review_task(self.store, task_id, task):
+                    return
             if simulation["warnings"]:
                 self.store.set_warning(task_id, "; ".join(simulation["warnings"]))
             else:

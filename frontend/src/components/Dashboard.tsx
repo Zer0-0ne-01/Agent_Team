@@ -67,6 +67,7 @@ export function Dashboard({
   canCreate,
 }: Props) {
   const computed = task?.execution_kind === 'csv';
+  const real = result?.provenance?.synthetic_data === false || task?.input?.scenario_id.startsWith('lte_');
   const scenario = task?.input?.scenario_id;
   const availableHorizons = [...new Set(result?.forecast.map((point) => point.horizon_min) || [])];
   const horizon =
@@ -288,14 +289,14 @@ export function Dashboard({
       <section className="kpi-grid" aria-label="Сводка сети">
         <div className="kpi-card">
           <div>
-            <span>Станции в сценарии</span>
+            <span>{real ? 'Секторы LTE' : 'Станции в сценарии'}</span>
             <Radio size={17} />
           </div>
           <strong>
             {stations.length || '—'}
-            <small>станций</small>
+            <small>{real ? 'секторов' : 'станций'}</small>
           </strong>
-          <p>{offline ? `${offline} недоступна` : 'Схема базовых станций'}</p>
+          <p>{real ? 'Измерения по секторам' : offline ? `${offline} недоступна` : 'Схема базовых станций'}</p>
         </div>
         <div className="kpi-card">
           <div>
@@ -345,12 +346,12 @@ export function Dashboard({
       </section>
       <div className="section-title">
         <div>
-          <h2>{computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
+          <h2>{task?.input?.use_llm ? 'Агенты OpenRouter' : computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
           <p>От данных — к проверенному решению</p>
         </div>
         <span className="quiet-badge">
           {computed ? 'CSV' : '3 агента'} <ChevronRight size={13} />{' '}
-          {computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
+          {real ? 'Прогноз LTE' : computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
         </span>
       </div>
       <AgentStatus task={task} />
@@ -365,7 +366,7 @@ export function Dashboard({
             aria-pressed={view === 'before'}
             onClick={() => setView('before')}
           >
-            До оптимизации
+            {real ? 'Прогноз' : 'До оптимизации'}
           </button>
           <button
             className={view === 'after' ? 'active' : ''}
@@ -393,6 +394,7 @@ export function Dashboard({
       )}
       <div className="network-grid">
         <NetworkMap
+          real={real}
           stations={stations}
           links={network.data.links}
           selected={selection}
@@ -426,7 +428,9 @@ export function Dashboard({
             <ShieldCheck size={21} />
           </div>
           <p>
-            {computed
+            {result?.provenance?.synthetic_data === false
+              ? 'LTE · проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
+              : computed
               ? 'Сервер рассчитывает прогноз и симуляцию, проверяет сохранение спроса и ограничения переносов. Независимый Runner и LLM Reviewer не запускались.'
               : 'Результат проходит симулятор и Quality Gate. Проверки, замечания и изменения кода собраны в отчёте.'}
           </p>

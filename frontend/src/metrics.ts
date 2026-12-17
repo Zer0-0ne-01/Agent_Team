@@ -2,12 +2,17 @@ import { formatNumber, numberValue } from './domain';
 
 const labels: Record<string, string> = {
   recall: 'Recall перегрузок',
+  risk_f1: 'F1 риска >85%',
   risk_precision: 'Precision риска >85%',
   risk_recall: 'Recall риска >85%',
   precision: 'Precision перегрузок',
   overload_recall: 'Recall перегрузок',
   overload_precision: 'Precision перегрузок',
   mae_load_pct: 'MAE нагрузки, п.п.',
+  rmse_load_pct: 'RMSE нагрузки, п.п.',
+  actual_high: 'Измерения выше 85%',
+  predicted_high: 'Прогнозы выше 85%',
+  true_positive: 'Верно выявленные превышения 85%',
   baseline_mae_load_pct: 'MAE baseline, п.п.',
   mae_mbps: 'MAE спроса, Мбит/с',
   rmse_mbps: 'RMSE спроса, Мбит/с',
@@ -25,6 +30,7 @@ const labels: Record<string, string> = {
   selected_model: 'Выбранная модель',
 };
 const ratios = new Set([
+  'risk_f1',
   'risk_precision',
   'risk_recall',
   'recall',

@@ -3,6 +3,7 @@
 import argparse
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -55,10 +56,14 @@ def main():
             check=True,
             env=env,
         )
-    if args.lte and not (ROOT / "real_data/Dataset_01_LTE_2100.csv").exists():
+    if args.lte:
         subprocess.run(
             [PYTHON, "-m", "backend.lte_data", "--download"], check=True, env=env
         )
+    for port in (8000, 5173):
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                raise SystemExit(f"Port {port} is already in use. Stop the existing service first.")
     processes = []
     try:
         for command, cwd, url in [
@@ -82,7 +87,12 @@ def main():
                 "http://127.0.0.1:5173/",
             ),
         ]:
-            processes.append(subprocess.Popen(command, cwd=cwd, env=env))
+            child = env.copy()
+            if cwd == ROOT:
+                for key in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "OPENROUTER_MODEL"):
+                    if key in os.environ:
+                        child[key] = os.environ[key]
+            processes.append(subprocess.Popen(command, cwd=cwd, env=child))
             for _ in range(100):
                 if any(p.poll() is not None for p in processes):
                     raise SystemExit("Service exited during startup")

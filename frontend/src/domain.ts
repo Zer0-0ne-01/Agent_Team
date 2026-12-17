@@ -1,6 +1,7 @@
 export type Mode = 'demo' | 'live';
 export type RiskLevel = 'normal' | 'risk' | 'overload' | 'offline' | 'unknown';
 export interface TaskInput {
+  use_llm?: boolean;
   prompt: string;
   scenario_id: string;
   horizon_min: number;
@@ -261,6 +262,7 @@ export function taskFromJson(value: unknown): Task {
             prompt: String(object(data.input).prompt),
             scenario_id: String(object(data.input).scenario_id),
             horizon_min: Number(object(data.input).horizon_min),
+            ...(object(data.input).use_llm === true ? { use_llm: true } : {}),
           }
         : undefined,
     status: data.status,

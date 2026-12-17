@@ -13,6 +13,43 @@ from backend.services import local_services
 TASK = TaskCreate(prompt="Forecast traffic", scenario_id="normal")
 
 
+@pytest.mark.parametrize("fail", [True, False])
+def test_site_llm_context(monkeypatch, fail):
+    seen = []
+
+    def fake(role, task, context, previous, *, trace):
+        seen.append((role, previous))
+        assert "last-value" in context
+        if fail and len(seen) == 2:
+            raise RuntimeError("unavailable")
+        return "response " + role
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
+    monkeypatch.setattr("backend.router.advise", fake)
+    with TestClient(
+        create_app(database_path=":memory:", execution_mode="csv")
+    ) as client:
+        response = client.post(
+            "/api/tasks", json={**TASK.model_dump(), "use_llm": True}
+        )
+        url = "/api/tasks/" + response.json()["task_id"]
+        record = client.get(url).json()
+        assert seen[:2] == [
+            ("Data Analyst", ""),
+            ("Data Engineer", "response Data Analyst"),
+        ]
+        if fail:
+            assert record["status"] == "completed_with_warnings" and len(seen) == 2
+            assert record["agent_statuses"]["llm_data_engineer"] == "failed"
+            assert record["agent_statuses"]["llm_ml_engineer"] == "skipped"
+            assert "OpenRouter" in record["error"]
+        else:
+            assert seen[2] == ("ML Engineer", "response Data Engineer")
+            assert record["agent_statuses"]["llm_ml_engineer"] == "completed"
+        result = client.get(url + "/result").json()
+        assert result["review"]["status"] == "computed"
+
+
 def test_agents_and_reopen(tmp_path):
     db = tmp_path / "сеть 1.sqlite3"
     with TestClient(create_app(database_path=db, execution_mode="agents")) as client:
@@ -70,3 +107,64 @@ def test_router_errors(failure, monkeypatch):
     with pytest.raises((RuntimeError, ValueError)):
         advise("Analyst", TASK, "docs", transport=httpx.MockTransport(handler))
     assert len(calls) == {"paid": 0, "429": 1}.get(failure, 2)
+
+
+@pytest.mark.parametrize("role", ["Data Analyst", "Data Engineer", "ML Engineer"])
+@pytest.mark.parametrize(
+    "failure", ["length", "invalid schema", "HTTP 503", "HTTP 429", "ReadTimeout"]
+)
+def test_free_model_failover(monkeypatch, role, failure):
+    import json
+
+    monkeypatch.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
+    models = []
+    trace = []
+
+    def reply(request):
+        models.append(json.loads(request.content)["model"])
+        if len(models) == 1:
+            if failure == "ReadTimeout":
+                raise httpx.ReadTimeout("timeout")
+            if failure.startswith("HTTP"):
+                return httpx.Response(int(failure[-3:]), headers={"Retry-After": "1"})
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {"finish_reason": failure, "message": {"content": "{}"}}
+                    ]
+                },
+            )
+        content = [{"type": "text", "text": '{"recommendation":"Check timestamps"}'}]
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": content}}]}
+        )
+
+    assert (
+        advise(role, TASK, "context", transport=httpx.MockTransport(reply), trace=trace)
+        == "Check timestamps"
+    )
+    assert models[0] == "openrouter/free" and models[1].endswith(":free")
+    assert [item["outcome"] for item in trace] == [failure, "validated"]
+    assert "test-placeholder" not in str(trace)
+
+
+def test_missing_key_preserves_local_result(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with TestClient(
+        create_app(database_path=":memory:", execution_mode="csv")
+    ) as client:
+        response = client.post(
+            "/api/tasks", json={**TASK.model_dump(), "use_llm": True}
+        )
+        assert response.status_code == 202
+        url = "/api/tasks/" + response.json()["task_id"]
+        record = client.get(url).json()
+        result = client.get(url + "/result").json()
+        assert record["status"] == "completed_with_warnings"
+        assert "configuration" in record["error"]
+        assert result["forecast"] and result["metrics"] and result["simulation"]
+        assert result["analysis"]["llm_attempts"] == []
+        assert not any("OpenRouter" in f for f in result["analysis"]["findings"])
