@@ -13,6 +13,40 @@ from backend.services import local_services
 TASK = TaskCreate(prompt="Forecast traffic", scenario_id="normal")
 
 
+@pytest.mark.parametrize("fail", [True, False])
+def test_site_llm_context(monkeypatch, fail):
+    seen = []
+
+    def fake(role, task, context, previous):
+        seen.append((role, previous))
+        assert "last-value" in context
+        if fail and len(seen) == 2:
+            raise RuntimeError("unavailable")
+        return "response " + role
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
+    monkeypatch.setattr("backend.router.advise", fake)
+    with TestClient(
+        create_app(database_path=":memory:", execution_mode="csv")
+    ) as client:
+        response = client.post(
+            "/api/tasks", json={**TASK.model_dump(), "use_llm": True}
+        )
+        url = "/api/tasks/" + response.json()["task_id"]
+        record = client.get(url).json()
+        assert seen[:2] == [
+            ("Data Analyst", ""),
+            ("Data Engineer", "response Data Analyst"),
+        ]
+        if fail:
+            assert record["status"] == "failed" and len(seen) == 2
+        else:
+            assert seen[2] == ("ML Engineer", "response Data Engineer")
+            assert record["agent_statuses"]["llm_ml_engineer"] == "completed"
+        result = client.get(url + "/result").json()
+        assert result["review"]["status"] == "computed"
+
+
 def test_agents_and_reopen(tmp_path):
     db = tmp_path / "сеть 1.sqlite3"
     with TestClient(create_app(database_path=db, execution_mode="agents")) as client:

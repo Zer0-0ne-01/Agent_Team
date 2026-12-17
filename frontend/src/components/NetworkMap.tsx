@@ -3,12 +3,13 @@ import { Radio, ArrowUpRight } from 'lucide-react';
 import { formatNumber, riskLabels } from '../domain';
 import type { Link, StationView } from '../domain';
 interface Props {
+  real?: boolean;
   stations: StationView[];
   links: Link[];
   selected: string;
   onSelect: (id: string) => void;
 }
-export function NetworkMap({ stations, links, selected, onSelect }: Props) {
+export function NetworkMap({ real, stations, links, selected, onSelect }: Props) {
   const pattern = useId().replace(/:/g, ''),
     chosen = stations.find((s) => s.station_id === selected);
   const xs = stations.map((s) => s.x).filter((v): v is number => v !== null),
@@ -44,11 +45,11 @@ export function NetworkMap({ stations, links, selected, onSelect }: Props) {
       <div className="panel-heading">
         <div>
           <div className="eyebrow">СОСТОЯНИЕ СТАНЦИЙ</div>
-          <h2>Топология сети</h2>
+          <h2>{real ? 'Секторы без геопривязки' : 'Топология сети'}</h2>
         </div>
         <span className="quiet-badge">
           <Radio size={13} />
-          {stations.length} станций
+          {stations.length} {real ? 'секторов' : 'станций'}
         </span>
       </div>
       {!stations.length ? (

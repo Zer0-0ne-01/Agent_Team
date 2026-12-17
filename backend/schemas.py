@@ -30,6 +30,7 @@ class TaskStatus(StrEnum):
 class TaskCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    use_llm: StrictBool = False
     prompt: str = Field(min_length=1, max_length=10_000)
     scenario_id: str = Field(min_length=1, max_length=80)
     horizon_min: int = Field(default=15, ge=15, le=60)

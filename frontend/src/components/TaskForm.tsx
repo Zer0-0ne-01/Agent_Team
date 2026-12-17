@@ -12,6 +12,7 @@ export function TaskForm({
   onClose: () => void;
   onCreate: (input: TaskInput) => Promise<void>;
 }) {
+  const [useLLM, setUseLLM] = useState(false);
   const [prompt, setPrompt] = useState(''),
     [scenario, setScenario] = useState(
       scenarios.some((s) => s.id === 'peak') ? 'peak' : scenarios[0]?.id || '',
@@ -67,6 +68,7 @@ export function TaskForm({
       await onCreate({
         prompt: prompt.trim(),
         scenario_id: scenario,
+        ...(mode === 'live' && useLLM ? { use_llm: true } : {}),
         horizon_min: horizon,
       });
     } catch (error) {
@@ -174,11 +176,18 @@ export function TaskForm({
             {mode === 'demo'
               ? 'Demo: синтетические данные, без запуска агентов.'
               : scenarios.find((s) => s.id === scenario)?.synthetic_data === false
-                ? 'Реальные исторические измерения. Прогноз рассчитывается на сервере; оптимизация без топологии недоступна.'
+                ? 'Real Data · Реальные исторические измерения. Прогноз рассчитывается на сервере; оптимизация без топологии недоступна.'
                 : scenarios.find((s) => s.id === scenario)?.synthetic_data === true
-                  ? 'Синтетические CSV. Прогноз и симуляция рассчитываются на сервере.'
+                  ? 'Synthetic · Синтетические CSV. Прогноз и симуляция рассчитываются на сервере.'
                   : 'Источник и результат получаем от backend.'}
           </p>
+          {mode === 'live' && (
+            <label className="form-source-note">
+              <input type="checkbox" checked={useLLM} disabled={submitting}
+                onChange={(e) => setUseLLM(e.target.checked)} />
+              Отправить текст задачи (до 500 символов) и сводку в OpenRouter · 3 бесплатных агента
+            </label>
+          )}
           {error && (
             <div className="notice error-notice" role="alert">
               {error}
