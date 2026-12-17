@@ -11,6 +11,34 @@ from backend.main import create_app
 
 
 @pytest.mark.skipif(
+    not (Path("real_data") / LTE_FILE).is_file(), reason="Requires real LTE archive"
+)
+def test_real_lte_without_openrouter(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with TestClient(
+        create_app(database_path=":memory:", execution_mode="csv")
+    ) as client:
+        response = client.post(
+            "/api/tasks",
+            json={
+                "prompt": "Check measured load",
+                "scenario_id": "lte_latest",
+                "use_llm": True,
+            },
+        )
+        path = "/api/tasks/" + response.json()["task_id"]
+        task = client.get(path).json()
+        result = client.get(path + "/result").json()
+        assert task["status"] == "completed_with_warnings"
+        assert "ИИ-рекомендации недоступны" in task["error"]
+        assert task["agent_statuses"]["llm_analyst"] == "failed"
+        assert result["provenance"]["verified_source"]
+        assert len(result["forecast"]) == 73 and result["metrics"]["sample_count"] > 0
+        assert result["simulation"] is None and result["review"]["status"] == "computed"
+        assert result["analysis"]["llm_attempts"] == []
+
+
+@pytest.mark.skipif(
     not (Path("real_data") / LTE_FILE).is_file(),
     reason="Run python -m backend.lte_data --download",
 )

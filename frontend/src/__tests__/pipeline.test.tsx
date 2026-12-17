@@ -44,6 +44,18 @@ const result = (synthetic = true) =>
   });
 
 describe('computed data workflow', () => {
+  it('keeps the local report and shows a failed recommendation separately', () => {
+    const warning = 'ИИ-рекомендации недоступны';
+    const analysis = { llm_attempts: [
+      { role: 'Data Analyst', model: 'openrouter/free', http: 429, outcome: 'HTTP 429', elapsed_ms: 320 },
+    ] };
+    render(<FinalReport mode="live" result={{ ...result(false), analysis }}
+      task={{ ...task(), status: 'completed_with_warnings', error: warning }} />);
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(screen.getByText(/Data Analyst.*HTTP 429/)).toBeInTheDocument();
+    expect(screen.getByText('Скачать JSON')).toBeEnabled();
+    expect(screen.queryByText('Одобрено Reviewer')).not.toBeInTheDocument();
+  });
   it('preserves server task inputs and execution kind for direct links', () => {
     expect(task().input?.horizon_min).toBe(30);
     expect(task().execution_kind).toBe('csv');
