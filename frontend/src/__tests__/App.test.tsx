@@ -181,15 +181,13 @@ it('does not navigate on a delayed task creation after the user leaves its route
   }
 });
 
-it('resets the after view when opening another task without optimization', async () => {
+it('resets the after view when opening another task', async () => {
   const user = userEvent.setup();
   render(<App />);
   await user.click(screen.getByRole('button', { name: 'Посмотреть демо' }));
   await user.click(await screen.findByRole('button', { name: 'После' }));
-  await user.click(
-    screen.getByRole('link', { name: /Проверить модель на повреждённом наборе данных/ }),
-  );
-  await screen.findByRole('heading', { name: 'Задача требует внимания' });
+  await user.click(screen.getByRole('link', { name: /Оценить обычную нагрузку сети/ }));
+  await within(screen.getByRole('main')).findByText('Оценить обычную нагрузку сети');
   expect(screen.getByRole('button', { name: 'До оптимизации' })).toHaveAttribute(
     'aria-pressed',
     'true',

@@ -5,11 +5,6 @@ import type { Data, Network, Scenario, Task, TaskClient, TaskInput, TaskResult }
 export const scenarios: Scenario[] = [
   { id: 'peak', name: 'Час пик', description: 'Рост вечерней нагрузки в деловом районе' },
   { id: 'event', name: 'Массовое мероприятие', description: 'Локальный всплеск спроса у стадиона' },
-  {
-    id: 'station_failure',
-    name: 'Отказ станции',
-    description: 'Недоступная станция и ограниченный резерв',
-  },
   { id: 'normal', name: 'Обычная нагрузка', description: 'Штатная работа сети без перегрузок' },
 ];
 const stamp = '2026-12-11T13:00:00Z';
@@ -63,27 +58,40 @@ export const demoTasks: Task[] = [
     scenario_id: 'peak',
     horizon_min: 15,
   }),
-  baseTask('demo-reserve-002', 'completed_with_warnings', {
-    prompt: 'Оценить последствия отказа станции BS-07',
-    scenario_id: 'station_failure',
+  baseTask('demo-event-002', 'completed', {
+    prompt: 'Подготовить сеть к массовому мероприятию',
+    scenario_id: 'event',
+    horizon_min: 30,
+  }),
+  baseTask('demo-normal-003', 'completed', {
+    prompt: 'Оценить обычную нагрузку сети',
+    scenario_id: 'normal',
     horizon_min: 15,
   }),
-  {
-    ...baseTask('demo-error-003', 'failed', {
-      prompt: 'Проверить модель на повреждённом наборе данных',
-      scenario_id: 'event',
-      horizon_min: 15,
-    }),
-    error: 'Data Analyst: в traffic.csv отсутствует обязательное поле demand_mbps',
-    agent_statuses: {
-      analyst: 'failed',
-      data_engineer: 'pending',
-      ml_engineer: 'pending',
-      runner: 'pending',
-      reviewer: 'pending',
-    },
-  },
 ];
+const legacyTasks: Record<string, string> = {
+  'demo-error-003': 'demo-event-002',
+  'demo-reserve-002': 'demo-normal-003',
+};
+export function demoHistory(stored: Task[]): Task[] {
+  const presets = new Map(demoTasks.map((task) => [task.task_id, task]));
+  const seen = new Set<string>();
+  const history = stored
+    .filter((task) => !legacyTasks[task.task_id])
+    .map((task) => presets.get(task.task_id) ?? task)
+    .filter((task) => {
+      if (
+        seen.has(task.task_id) ||
+        task.status === 'failed' ||
+        !task.input ||
+        !scenarios.some((s) => s.id === task.input?.scenario_id)
+      )
+        return false;
+      seen.add(task.task_id);
+      return true;
+    });
+  return [...history, ...demoTasks.filter((task) => !seen.has(task.task_id))];
+}
 export function demoNetwork(): Network {
   return {
     stations: coordinates.map(([x, y], i) => ({ station_id: id(i), x, y, capacity_mbps: 100 })),
@@ -91,29 +99,24 @@ export function demoNetwork(): Network {
   };
 }
 function demoResult(input: TaskInput): TaskResult {
-  const normal = input.scenario_id === 'normal',
-    failure = input.scenario_id === 'station_failure';
+  const normal = input.scenario_id === 'normal';
   const demand = normal
     ? [44, 52, 61, 49, 41, 57, 65, 53, 36, 48]
     : [64, 72, 112, 89, 61, 97, 105, 73, 56, 68];
-  if (failure) {
-    demand[7] = 100;
-    demand[8] = 100;
-  }
-  const optimized = normal || failure ? [...demand] : [74, 84, 90, 89, 71, 87, 84, 88, 62, 68];
+  const optimized = normal ? [...demand] : [74, 84, 90, 89, 71, 87, 84, 88, 62, 68];
   const before: Data[] = [],
     after: Data[] = [],
     transfers: Data[] = [];
   for (let step = 0; step < 4; step++) {
     const timestamp = new Date(Date.parse(stamp) - (3 - step) * 5 * 60000).toISOString();
     const afterDemand = [...optimized];
-    if (!normal && !failure && step < 2) {
+    if (!normal && step < 2) {
       afterDemand[2] += 12;
       afterDemand[1] -= 12;
     }
     for (let i = 0; i < 10; i++) {
-      const available = !(failure && i === 6),
-        capacity = available ? 100 : 0;
+      const available = true,
+        capacity = 100;
       const state = (value: number) => ({
         timestamp,
         station_id: id(i),
@@ -132,7 +135,7 @@ function demoResult(input: TaskInput): TaskResult {
       before.push(state(demand[i]));
       after.push(state(afterDemand[i]));
     }
-    if (!normal && !failure) {
+    if (!normal) {
       [
         [2, 1, step < 2 ? 0 : 12],
         [2, 4, 10],
@@ -154,9 +157,7 @@ function demoResult(input: TaskInput): TaskResult {
     analysis: {
       summary: normal
         ? 'Перегрузок не обнаружено. Резерв сети достаточен.'
-        : failure
-          ? 'Станция BS-07 недоступна. Требуется вмешательство сетевого инженера.'
-          : 'Выявлен риск перегрузки BS-03 и BS-07. Подготовлено перераспределение спроса на соседние станции.',
+        : 'Выявлен риск перегрузки BS-03 и BS-07. Подготовлено перераспределение спроса на соседние станции.',
       findings: [
         'Проанализированы 10 условных станций и 30 дней синтетической истории.',
         'Спрос и доступная ёмкость проверены отдельно.',
@@ -180,7 +181,7 @@ function demoResult(input: TaskInput): TaskResult {
         forecast_at: new Date(Date.parse(stamp) + horizon * 60000).toISOString(),
         horizon_min: horizon,
         predicted_demand_mbps: Math.round(load + (horizon - 15) * 0.18),
-        predicted_load_pct: failure && i === 6 ? null : Math.round(load + (horizon - 15) * 0.18),
+        predicted_load_pct: Math.round(load + (horizon - 15) * 0.18),
         risk: load > 85,
         model_version: 'demo-tabular-v1',
       })),
@@ -197,20 +198,14 @@ function demoResult(input: TaskInput): TaskResult {
       after,
       transfers,
       comparison: { baseline: metrics(before), optimized: metrics(after) },
-      warnings: failure
-        ? [
-            'Для BS-07 нет доступного резерва. Остаточный спрос не обслужен. Требуется проверка инженером.',
-          ]
-        : [],
+      warnings: [],
       unmet_demand: metrics(after).unmet_demand_megabits,
       overloaded_station_minutes: metrics(after).overloaded_station_minutes,
     },
     review: {
-      status: failure ? 'changes_requested' : 'approved',
-      summary: failure
-        ? 'Остаточный спрос требует ручной проверки.'
-        : 'Иллюстрация отчёта: ограничения симуляции соблюдены.',
-      issues: failure ? ['Недостаточно резерва у соседних станций'] : [],
+      status: 'approved',
+      summary: 'Иллюстрация отчёта: ограничения симуляции соблюдены.',
+      issues: [],
       evidence: {
         checks: {
           demand_conservation: true,
@@ -238,25 +233,19 @@ function demoResult(input: TaskInput): TaskResult {
 }
 export function createDemoClient(initialTasks: Task[] = []): TaskClient {
   const tasks = new Map<string, Task>(
-    [...demoTasks, ...readHistory('demo'), ...initialTasks].map((t) => [t.task_id, t]),
+    demoHistory([...initialTasks, ...readHistory('demo')]).map((t) => [t.task_id, t]),
   );
   function get(id: string) {
-    const task = tasks.get(id);
+    const task = tasks.get(legacyTasks[id] ?? id);
     if (!task) throw new ApiError('Демо-задача не найдена', 404);
     return task;
   }
   function current(id: string) {
     const task = get(id);
-    if (demoTasks.some((t) => t.task_id === id)) return task;
+    if (demoTasks.some((t) => t.task_id === task.task_id)) return task;
     const elapsed = Date.now() - Date.parse(task.created_at),
-      step = Math.min(4, Math.floor(elapsed / 2400));
-    const status = [
-      'analyzing',
-      'developing',
-      'testing',
-      'reviewing',
-      task.input?.scenario_id === 'station_failure' ? 'completed_with_warnings' : 'completed',
-    ][step];
+      step = Number.isFinite(elapsed) ? Math.max(0, Math.min(4, Math.floor(elapsed / 2400))) : 4;
+    const status = ['analyzing', 'developing', 'testing', 'reviewing', 'completed'][step];
     const agents = {
       analyst: step > 0 ? 'completed' : 'running',
       data_engineer: step > 1 ? 'completed' : step === 1 ? 'running' : 'pending',
@@ -278,6 +267,12 @@ export function createDemoClient(initialTasks: Task[] = []): TaskClient {
     getScenarios: async () => scenarios,
     getNetwork: async () => demoNetwork(),
     createTask: async (input) => {
+      if (
+        !input.prompt.trim() ||
+        !scenarios.some((s) => s.id === input.scenario_id) ||
+        ![15, 30, 60].includes(input.horizon_min)
+      )
+        throw new ApiError('Выберите сценарий и горизонт демонстрации', 400);
       const task = {
         ...baseTask(`demo-${crypto.randomUUID()}`, 'created', input),
         created_at: new Date().toISOString(),
