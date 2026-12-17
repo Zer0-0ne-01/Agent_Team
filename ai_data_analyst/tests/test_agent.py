@@ -1,8 +1,7 @@
 """Тесты адаптера AI Data Analyst."""
 
-from backend.schemas import AnalysisResult, TaskCreate
-
 from ai_data_analyst.agent import run_analyst
+from backend.schemas import AnalysisResult, TaskCreate
 
 
 def test_run_analyst_returns_analysis_result():

@@ -11,9 +11,7 @@ def create_dataset(directory, stations, traffic):
     """Создаёт временные CSV-файлы для тестирования."""
     directory.mkdir(parents=True, exist_ok=True)
 
-    with (directory / "stations.csv").open(
-        "w", encoding="utf-8", newline=""
-    ) as file:
+    with (directory / "stations.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(
             file,
             fieldnames=["station_id", "x", "y", "capacity_mbps"],
@@ -21,9 +19,7 @@ def create_dataset(directory, stations, traffic):
         writer.writeheader()
         writer.writerows(stations)
 
-    with (directory / "traffic.csv").open(
-        "w", encoding="utf-8", newline=""
-    ) as file:
+    with (directory / "traffic.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(
             file,
             fieldnames=[

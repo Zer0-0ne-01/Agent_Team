@@ -67,6 +67,49 @@ def test_llm_patch_request_sends_only_validation_metrics_and_no_dataset_rows(
     assert "2026-01-01T00:00:00Z" not in user_message
 
 
+def test_gigachat_patch_request_uses_oauth_and_chat(monkeypatch):
+    monkeypatch.setenv("GIGACHAT_AUTH_KEY", "test-key")
+    monkeypatch.setenv("GIGACHAT_MODEL", "GigaChat-Test")
+    sent = {}
+
+    def handle(request):
+        if request.url.path == "/api/v1/tokens":
+            sent["token_authorization"] = request.headers["Authorization"]
+            sent["scope"] = request.content
+            return httpx.Response(200, json={"access_token": "test-access-token"})
+        sent["chat_authorization"] = request.headers["Authorization"]
+        sent["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {"summary": "No safe change", "files": {}}
+                            )
+                        }
+                    }
+                ]
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        summary, files = _request_patch(
+            task=TaskCreate(prompt="forecast", scenario_id="normal"),
+            analysis=AnalysisResult(summary="Check lag features"),
+            data=DataResult(summary="traffic", schema={"demand_mbps": "float"}),
+            validation_metrics={"candidate_mae_mbps": 4.2},
+            client=client,
+        )
+
+    assert sent["token_authorization"] == "Basic test-key"
+    assert sent["chat_authorization"] == "Bearer test-access-token"
+    assert sent["body"]["model"] == "GigaChat-Test"
+    assert summary == "No safe change"
+    assert files == {}
+
+
 def test_llm_patch_requires_both_configuration_values(monkeypatch):
     monkeypatch.setenv("AGENT_TEAM_LLM_API_KEY", "test-key")
     monkeypatch.delenv("AGENT_TEAM_LLM_MODEL", raising=False)

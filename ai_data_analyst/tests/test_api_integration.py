@@ -2,11 +2,10 @@
 
 from fastapi.testclient import TestClient
 
+from ai_data_analyst.agent import run_analyst
 from backend.main import create_app
 from backend.orchestrator import AgentServices
 from backend.schemas import DataResult, MLResult, TestResult
-
-from ai_data_analyst.agent import run_analyst
 
 
 def test_analyst_works_through_http_api(tmp_path):
@@ -59,7 +58,6 @@ def test_analyst_works_through_http_api(tmp_path):
 
     # Отправляем HTTP-запросы.
     with TestClient(app) as client:
-
         # Проверяем доступность API.
         health_response = client.get("/api/health")
 
@@ -91,9 +89,7 @@ def test_analyst_works_through_http_api(tmp_path):
         assert task_data["error"] is None
 
         # Получаем результат анализа через API.
-        result_response = client.get(
-            f"/api/tasks/{task_id}/result"
-        )
+        result_response = client.get(f"/api/tasks/{task_id}/result")
 
         assert result_response.status_code == 200
 

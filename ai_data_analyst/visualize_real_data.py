@@ -24,23 +24,15 @@ def main():
         decimal=",",
     )
 
-    sectors["PartialCorrelation"] = pd.to_numeric(
-        sectors["PartialCorrelation"]
-    )
-    weekly["PartialCorrelation"] = pd.to_numeric(
-        weekly["PartialCorrelation"]
-    )
+    sectors["PartialCorrelation"] = pd.to_numeric(sectors["PartialCorrelation"])
+    weekly["PartialCorrelation"] = pd.to_numeric(weekly["PartialCorrelation"])
 
     # График 1. Распределение корреляций по секторам.
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    rank1 = sectors[
-        sectors["CQI"] == "4G CQI rank 1"
-    ]["PartialCorrelation"]
+    rank1 = sectors[sectors["CQI"] == "4G CQI rank 1"]["PartialCorrelation"]
 
-    rank2 = sectors[
-        sectors["CQI"] == "4G CQI rank 2"
-    ]["PartialCorrelation"]
+    rank2 = sectors[sectors["CQI"] == "4G CQI rank 2"]["PartialCorrelation"]
 
     ax.boxplot(
         [rank1, rank2],
@@ -59,22 +51,14 @@ def main():
 
     # График 2. Сравнение выбранных секторов с медианой сети.
     selected = sectors[
-        (
-            (sectors["Station"] == "Site 182")
-            & (sectors["Sector"].astype(str) == "3")
-        )
-        | (
-            (sectors["Station"] == "Site 2")
-            & (sectors["Sector"].astype(str) == "1")
-        )
+        ((sectors["Station"] == "Site 182") & (sectors["Sector"].astype(str) == "3"))
+        | ((sectors["Station"] == "Site 2") & (sectors["Sector"].astype(str) == "1"))
     ]
 
     comparison = []
 
     for cqi in ["4G CQI rank 1", "4G CQI rank 2"]:
-        median = network.loc[
-            network["CQI"] == cqi, "Median"
-        ].iloc[0]
+        median = network.loc[network["CQI"] == cqi, "Median"].iloc[0]
 
         for station, sector in [
             ("Site 182", "3"),
@@ -88,20 +72,24 @@ def main():
             ]
 
             if not value.empty:
-                comparison.append({
-                    "CQI": cqi,
-                    "Sector": f"{station} / S{sector}",
-                    "Correlation": value.iloc[0],
-                    "Network median": median,
-                })
+                comparison.append(
+                    {
+                        "CQI": cqi,
+                        "Sector": f"{station} / S{sector}",
+                        "Correlation": value.iloc[0],
+                        "Network median": median,
+                    }
+                )
 
     comparison_df = pd.DataFrame(comparison)
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    labels = comparison_df["CQI"].str.replace(
-        "4G ", "", regex=False
-    ) + "\n" + comparison_df["Sector"]
+    labels = (
+        comparison_df["CQI"].str.replace("4G ", "", regex=False)
+        + "\n"
+        + comparison_df["Sector"]
+    )
 
     x = range(len(comparison_df))
     ax.bar(
@@ -132,9 +120,7 @@ def main():
     # График 3. Изменение корреляций по временным периодам.
     fig, ax = plt.subplots(figsize=(11, 6))
 
-    for (station, cqi), group in weekly.groupby(
-        ["Station", "CQI"]
-    ):
+    for (station, cqi), group in weekly.groupby(["Station", "CQI"]):
         group = group.sort_values("Period")
 
         ax.plot(

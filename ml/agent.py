@@ -5,6 +5,7 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -71,8 +72,78 @@ def _request_patch(
     validation_metrics: dict[str, Any],
     client: httpx.Client | None = None,
 ) -> tuple[str, dict[str, str]]:
+    gigachat_auth_key = os.environ.get("GIGACHAT_AUTH_KEY")
     api_key = os.environ.get("AGENT_TEAM_LLM_API_KEY")
     model = os.environ.get("AGENT_TEAM_LLM_MODEL")
+    if gigachat_auth_key:
+        model = os.environ.get("GIGACHAT_MODEL", "GigaChat")
+        oauth_base_url = os.environ.get(
+            "GIGACHAT_OAUTH_BASE_URL",
+            "https://ngw.devices.sberbank.ru:9443",
+        ).rstrip("/")
+        chat_base_url = os.environ.get(
+            "GIGACHAT_BASE_URL",
+            "https://gigachat.devices.sberbank.ru/api/v1",
+        ).rstrip("/")
+        scope = os.environ.get("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
+        verify_ssl = os.environ.get("GIGACHAT_VERIFY_SSL", "true").lower() not in {
+            "0",
+            "false",
+            "no",
+        }
+        prompt = (Path(__file__).with_name("ml_prompt.md")).read_text(encoding="utf-8")
+        sources = {
+            path: (REPOSITORY_ROOT / path).read_text(encoding="utf-8")
+            for path in sorted(ALLOWED_PATCH_FILES)
+        }
+        request_data = {
+            "task": task.prompt,
+            "analysis": analysis.model_dump(mode="json"),
+            "data_schema": data.data_schema,
+            "data_notes": data.notes,
+            "validation_metrics_only": validation_metrics,
+            "source_files": sources,
+        }
+        own_client = client is None
+        request_client = client or httpx.Client(
+            timeout=45.0,
+            follow_redirects=False,
+            verify=verify_ssl,
+        )
+        try:
+            token_response = request_client.post(
+                f"{oauth_base_url}/api/v1/tokens",
+                headers={
+                    "Authorization": f"Basic {gigachat_auth_key}",
+                    "RqUID": os.environ.get("GIGACHAT_RQUID", str(uuid.uuid4())),
+                },
+                data={"scope": scope},
+            )
+            token_response.raise_for_status()
+            access_token = token_response.json()["access_token"]
+            response = request_client.post(
+                f"{chat_base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {access_token}"},
+                json={
+                    "model": model,
+                    "temperature": 0,
+                    "messages": [
+                        {"role": "system", "content": prompt},
+                        {
+                            "role": "user",
+                            "content": json.dumps(request_data, ensure_ascii=False),
+                        },
+                    ],
+                },
+            )
+            response.raise_for_status()
+            body = response.json()
+            content = body["choices"][0]["message"]["content"]
+            return _patch_files_from_response(json.loads(content))
+        finally:
+            if own_client:
+                request_client.close()
+
     if bool(api_key) != bool(model):
         raise MLAgentConfigurationError(
             "Set both AGENT_TEAM_LLM_API_KEY and AGENT_TEAM_LLM_MODEL, or neither"
@@ -179,13 +250,18 @@ def run_ml_engineer(
     changed_files: list[str] = []
     diff = ""
     source_code = None
+    has_gigachat = bool(os.environ.get("GIGACHAT_AUTH_KEY"))
     has_api_key = bool(os.environ.get("AGENT_TEAM_LLM_API_KEY"))
     has_model = bool(os.environ.get("AGENT_TEAM_LLM_MODEL"))
-    if has_api_key != has_model:
+    if has_gigachat and (has_api_key or has_model):
+        raise MLAgentConfigurationError(
+            "Configure either GIGACHAT_AUTH_KEY or AGENT_TEAM_LLM_* values, not both"
+        )
+    if not has_gigachat and has_api_key != has_model:
         raise MLAgentConfigurationError(
             "Set both AGENT_TEAM_LLM_API_KEY and AGENT_TEAM_LLM_MODEL, or neither"
         )
-    if has_api_key and has_model:
+    if has_gigachat or (has_api_key and has_model):
         validation_metrics = metrics["validation"]
         if feedback is not None:
             validation_metrics = {

@@ -17,7 +17,6 @@ from ai_data_analyst.analyst import (
     read_csv,
 )
 
-
 REPORTS_DIR = Path(__file__).resolve().parent / "reports"
 
 
@@ -26,10 +25,7 @@ def prepare_visualization_data(data_dir: Path = DATA_DIR) -> dict:
     stations = read_csv("stations.csv", data_dir)
     traffic = read_csv("traffic.csv", data_dir)
 
-    capacities = {
-        row["station_id"]: float(row["capacity_mbps"])
-        for row in stations
-    }
+    capacities = {row["station_id"]: float(row["capacity_mbps"]) for row in stations}
 
     # Группируем нагрузку по временным меткам.
     time_series = defaultdict(list)
@@ -58,11 +54,9 @@ def prepare_visualization_data(data_dir: Path = DATA_DIR) -> dict:
     ]
 
     # Рассчитываем среднюю дневную утилизацию каждой станции.
-    days = sorted({
-        day
-        for station_days in daily_utilization.values()
-        for day in station_days
-    })
+    days = sorted(
+        {day for station_days in daily_utilization.values() for day in station_days}
+    )
 
     station_ids = sorted(capacities)
 
@@ -74,9 +68,7 @@ def prepare_visualization_data(data_dir: Path = DATA_DIR) -> dict:
         for day in days:
             values = daily_utilization[station_id].get(day, [])
 
-            daily_values.append(
-                sum(values) / len(values) if values else 0
-            )
+            daily_values.append(sum(values) / len(values) if values else 0)
 
         heatmap_data.append(daily_values)
 
@@ -106,9 +98,7 @@ def plot_network_demand(data: dict, output_dir: Path) -> Path:
     ax.grid(True, alpha=0.3)
     ax.legend()
 
-    ax.xaxis.set_major_formatter(
-        mdates.DateFormatter("%d.%m %H:%M")
-    )
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d.%m %H:%M"))
     fig.autofmt_xdate()
 
     path = output_dir / "network_demand.png"
@@ -127,9 +117,7 @@ def plot_station_utilization(result: dict, output_dir: Path) -> Path:
     )
 
     station_ids = [item["station_id"] for item in stations]
-    utilization = [
-        item["average_utilization_percent"] for item in stations
-    ]
+    utilization = [item["average_utilization_percent"] for item in stations]
 
     fig, ax = plt.subplots(figsize=(12, 6))
 
@@ -183,9 +171,7 @@ def plot_utilization_heatmap(data: dict, output_dir: Path) -> Path:
     ax.set_yticks(range(len(data["station_ids"])))
     ax.set_yticklabels(data["station_ids"])
 
-    day_labels = [
-        day.strftime("%d.%m") for day in data["days"]
-    ]
+    day_labels = [day.strftime("%d.%m") for day in data["days"]]
 
     tick_positions = list(range(0, len(day_labels), 3))
 

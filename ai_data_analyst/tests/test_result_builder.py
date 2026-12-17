@@ -103,10 +103,7 @@ def test_load_task_returns_load_findings(analysis):
     )
 
     assert any("перегрузок" in item for item in result["findings"])
-    assert (
-        "Исследовать станции с наибольшим количеством перегрузок."
-        in result["plan"]
-    )
+    assert "Исследовать станции с наибольшим количеством перегрузок." in result["plan"]
 
 
 def test_anomaly_task_returns_anomaly_findings(analysis):
@@ -167,13 +164,9 @@ def test_different_tasks_return_different_findings(analysis):
     ]
 
     results = [
-        build_analysis_result(analysis, task_description=prompt)
-        for prompt in prompts
+        build_analysis_result(analysis, task_description=prompt) for prompt in prompts
     ]
 
-    findings = [
-        tuple(result["findings"])
-        for result in results
-    ]
+    findings = [tuple(result["findings"]) for result in results]
 
     assert len(set(findings)) == len(prompts)

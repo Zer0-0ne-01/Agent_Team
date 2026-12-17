@@ -1,5 +1,6 @@
 """Сквозные тесты интеграции AI Data Analyst с оркестратором."""
 
+from ai_data_analyst.agent import run_analyst
 from backend.database import TaskStore
 from backend.orchestrator import (
     AgentServices,
@@ -13,8 +14,6 @@ from backend.schemas import (
     TaskStatus,
     TestResult,
 )
-
-from ai_data_analyst.agent import run_analyst
 
 
 def test_real_analyst_works_inside_orchestrator(tmp_path):

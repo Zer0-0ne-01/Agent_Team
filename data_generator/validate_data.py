@@ -3,6 +3,7 @@ import math
 import sys
 from collections import Counter
 from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -304,10 +305,7 @@ def validate_data():
 
     sorted_timestamps = sorted(timestamps)
 
-    for previous, current in zip(
-        sorted_timestamps,
-        sorted_timestamps[1:],
-    ):
+    for previous, current in pairwise(sorted_timestamps):
         difference = current - previous
 
         if difference != timedelta(minutes=EXPECTED_STEP_MINUTES):
