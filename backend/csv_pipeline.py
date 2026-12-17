@@ -283,6 +283,7 @@ class CsvTaskRunner:
             try:
                 measured = evaluate_last_value(history, stations, [task.horizon_min])[0]
                 metrics = {
+                    "rmse_mbps": measured["rmse_mbps"],
                     "mae_mbps": measured["mae_mbps"],
                     "overload_precision": measured["precision"],
                     "overload_recall": measured["recall"],

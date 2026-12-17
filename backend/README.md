@@ -103,7 +103,7 @@ Pydantic contracts in `schemas.py`; the verifier
 must run the trusted Sandbox Runner, simulator, and Quality Gate, then return
 their evidence as a `TestResult`. The default app executes the CSV pipeline described below. An explicitly injected
 AgentServices instance, or AGENT_TEAM_EXECUTION_MODE=agents, selects the existing
-orchestrator; missing services still fail instead of faking agent execution.
+orchestrator. Without explicit injection, agents mode uses backend.services for CSV validation, last-value forecasting and numeric verification. Incomplete injected services fail closed.
 Candidate code is excluded from stored/API results and is only passed to the
 trusted verifier in memory.
 Agent adapters must enforce their own network/request timeouts; raised
@@ -136,8 +136,7 @@ available.
 
 GitVerse polling/publishing is implemented but was not verified against an
 authenticated live repository. Credentials and a repository label must be
-configured by the operator. This integration does not make the missing LLM
-agents or Runner available.
+configured by the operator. Run python -m backend.smoke separately for free OpenRouter advice. The local verifier accepts numeric forecasts only. It cannot sandbox generated code.
 
 ## Tests
 

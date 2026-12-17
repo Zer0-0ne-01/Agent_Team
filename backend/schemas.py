@@ -4,7 +4,14 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, ClassVar
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    field_validator,
+)
 
 
 class TaskStatus(StrEnum):
@@ -90,15 +97,15 @@ class TestResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    passed: bool
-    independent: bool = False
+    passed: bool = Field(strict=True)
+    independent: bool = Field(default=False, strict=True)
     review_status: str = Field(
         default="changes_requested",
         pattern="^(approved|changes_requested|rejected)$",
     )
     summary: str
     required_checks: list[str] = Field(default_factory=list)
-    checks: dict[str, bool] = Field(default_factory=dict)
+    checks: dict[str, StrictBool] = Field(default_factory=dict)
     issues: list[str] = Field(default_factory=list)
     metrics: dict[str, float | int | str | None] = Field(default_factory=dict)
     simulation: dict[str, Any] = Field(default_factory=dict)
@@ -111,6 +118,8 @@ class TestResult(BaseModel):
             and self.independent
             and self.review_status == "approved"
             and bool(self.required_checks)
+            and all(name.strip() for name in self.required_checks)
+            and all(self.checks.values())
             and all(self.checks.get(check) is True for check in self.required_checks)
         )
 

@@ -150,6 +150,14 @@ class TaskOrchestrator:
                     task, analysis, data, ml_result
                 )
                 test_result = TestResult.model_validate(test_result)
+                if test_result.review_status == "approved" and not test_result.approved:
+                    test_result.review_status = "changes_requested"
+                    test_result.summary = "Independent checks did not confirm approval"
+                test_result.evidence.update(
+                    independent=test_result.independent,
+                    checks=test_result.checks,
+                    required_checks=test_result.required_checks,
+                )
                 self.store.save_result(
                     task_id, "tests", test_result.model_dump(mode="json")
                 )

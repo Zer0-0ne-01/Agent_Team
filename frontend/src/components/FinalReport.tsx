@@ -28,8 +28,13 @@ export function FinalReport({
     required = strings(evidence.required_checks);
   const independent =
     evidence.independent === true &&
+    Object.values(checks).every((value) => value === true) &&
     required.length > 0 &&
     required.every((check) => checks[check] === true);
+  const verdict =
+    review.status === 'approved' && (!independent || task?.status !== 'completed')
+      ? 'changes_requested'
+      : review.status;
   const issues = Array.isArray(review.issues) ? review.issues : [],
     metrics = Object.entries(result?.metrics || {});
   const reviewNames: Record<string, string> = {
@@ -140,9 +145,9 @@ export function FinalReport({
             <ShieldCheck size={20} />
           </div>
           <span
-            className={`review-verdict ${review.status === 'approved' ? 'approved' : 'pending'}`}
+            className={`review-verdict ${verdict === 'approved' ? 'approved' : 'pending'}`}
           >
-            {reviewNames[String(review.status)] || 'Вердикт ещё не получен'}
+            {reviewNames[String(verdict)] || 'Вердикт ещё не получен'}
           </span>
           <p className="report-summary">
             {typeof review.summary === 'string'

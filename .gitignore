@@ -8,3 +8,10 @@ artifacts/metrics.json
 
 # Исходные реальные данные
 /real_data/
+.env
+.env.*
+!.env.example
+!.env.public-demo
+*.sqlite3*
+*.pem
+*.key

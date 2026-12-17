@@ -6,7 +6,6 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 
@@ -55,7 +54,7 @@ def parse_timestamp(value: str, row_number: int) -> datetime:
     """Преобразует временную метку ISO 8601 в объект datetime."""
     try:
         timestamp = datetime.fromisoformat(
-            value.strip().replace("Z", "+00:00")
+            value.strip()
         )
     except ValueError as error:
         raise ValueError(
@@ -391,13 +390,13 @@ def create_report(data_dir: Path = DATA_DIR) -> str:
         "",
         "СРАВНЕНИЕ НАГРУЗКИ",
         "-" * 50,
-        f"Средняя нагрузка во время событий: "
-        f"{result['average_event_demand_mbps']} Мбит/с",
-        f"Средняя нагрузка без событий: "
-        f"{result['average_normal_demand_mbps']} Мбит/с",
+        (f"Средняя нагрузка во время событий: "
+        f"{result['average_event_demand_mbps']} Мбит/с"),
+        (f"Средняя нагрузка без событий: "
+        f"{result['average_normal_demand_mbps']} Мбит/с"),
         "",
-        f"Обнаружено резких скачков нагрузки: "
-        f"{result['total_anomalies']}",
+        (f"Обнаружено резких скачков нагрузки: "
+        f"{result['total_anomalies']}"),
         "",
         "СТАТИСТИКА ПО СТАНЦИЯМ",
         "-" * 50,

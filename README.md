@@ -10,6 +10,20 @@
 
 ## Быстрый запуск
 
+Для Windows используйте Python 3.11–3.13 и Node.js 24 с npm. В PowerShell из корня проекта выполните
+
+```powershell
+py start_site.py --install --lte
+```
+
+Если py недоступен, используйте python или полный путь к python.exe. При повторном запуске достаточно ` .\.venv\Scripts\python.exe start_site.py`. Параметр --lte необязателен. Для длинных путей Windows выбирайте короткий каталог проекта. Остановка обоих сервисов — Ctrl+C.
+
+По умолчанию сайт работает локально в режиме CSV. Для локального конвейера с тремя ролями и проверкой числового прогноза в отдельном процессе задайте `$env:AGENT_TEAM_EXECUTION_MODE='agents'` перед запуском. Этот режим использует last-value на синтетической сети. Верните значение csv для LTE. Веб-запросы не вызывают OpenRouter.
+
+Для отдельного теста с фиксированной задачей выполните `.\.venv\Scripts\python.exe -m backend.smoke`. Задайте OPENROUTER_API_KEY только в окружении, OPENROUTER_BASE_URL равным https://openrouter.ai/api/v1 и OPENROUTER_MODEL равным openrouter/free. Три роли передают рекомендации, расчёты выполняются локально. До двух запросов по 384 токена ответа на роль. Модель получает задачу и начало README. Запуск сгенерированного кода запрещён.
+
+### Ручной запуск
+
 В первом терминале из корня репозитория:
 
 ```powershell
@@ -39,7 +53,7 @@ pnpm dev
 ## Проверки
 
 ```powershell
-python -m pytest tests ml/tests
+python -m pytest
 python -m ruff check backend ml tests
 ```
 
