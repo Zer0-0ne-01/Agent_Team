@@ -136,6 +136,7 @@ def evaluate_last_value(
             {
                 "horizon_min": horizon,
                 "samples": len(absolute_errors),
+                "rmse_mbps": round(math.sqrt(sum(e*e for e in absolute_errors) / len(absolute_errors)), 6),
                 "mae_mbps": round(sum(absolute_errors) / len(absolute_errors), 6),
                 "precision": round(
                     true_positive / precision_denominator

@@ -20,6 +20,8 @@ from backend.schemas import (
     TaskCreate,
     TaskResponse,
     TaskResultResponse,
+    TaskStatus,
+    TestResult,
 )
 from backend.task_tracker import GitVerseTaskTracker
 
@@ -77,6 +79,9 @@ def create_app(
     mode = execution_mode or ("agents" if services is not None else os.environ.get("AGENT_TEAM_EXECUTION_MODE", "csv"))
     if mode not in {"csv", "agents"}:
         raise ValueError("execution_mode must be csv or agents")
+    if mode == "agents" and services is None:
+        from backend.services import local_services
+        services = local_services(context_root)
     csv_runner = CsvTaskRunner(store, Path(context_root))
     lte_runner = LteTaskRunner(store, Path(context_root))
     active_tracker = tracker if tracker is not None else GitVerseTaskTracker.from_environment()
@@ -214,9 +219,19 @@ def create_app(
         tests = result.get("tests")
         review = None
         if tests is not None:
+            verdict = tests.get("review_status")
+            summary = tests.get("summary")
+            if verdict == "approved":
+                try:
+                    verified = TestResult.model_validate(tests).approved
+                except ValueError:
+                    verified = False
+                if not verified or store.get(task_id).status != TaskStatus.COMPLETED:
+                    verdict = "changes_requested"
+                    summary = "Independent approval unavailable"
             review = {
-                "status": tests.get("review_status"),
-                "summary": tests.get("summary"),
+                "status": verdict,
+                "summary": summary,
                 "issues": tests.get("issues", []),
                 "evidence": tests.get("evidence", {}),
             }

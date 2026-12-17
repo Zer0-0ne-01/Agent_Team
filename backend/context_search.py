@@ -1,5 +1,6 @@
 """Bounded text search over repository source and documentation."""
 
+import os
 import re
 from pathlib import Path
 
@@ -49,9 +50,13 @@ def search_context(root: str | Path, query: str) -> list[dict[str, str]]:
 
     hits: list[tuple[int, str, str]] = []
     scanned = 0
-    for path in sorted(base.rglob("*")):
-        if any(part in _IGNORED_DIRS for part in path.relative_to(base).parts[:-1]):
-            continue
+    def candidates():
+        for directory, dirs, names in os.walk(base):
+            dirs[:] = sorted(d for d in dirs if d not in _IGNORED_DIRS and not d.startswith("."))
+            for name in sorted(names):
+                yield Path(directory) / name
+
+    for path in candidates():
         if path.is_symlink() or not path.is_file():
             continue
         name = path.name.casefold()

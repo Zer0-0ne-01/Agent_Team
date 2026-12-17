@@ -17,7 +17,6 @@ from ai_data_analyst.analyst import (
     read_csv,
 )
 
-
 REPORTS_DIR = Path(__file__).resolve().parent / "reports"
 
 
