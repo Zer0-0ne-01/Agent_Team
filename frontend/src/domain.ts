@@ -294,6 +294,7 @@ export function taskHref(mode: Mode, id: string, page = 'overview') {
 }
 
 export function sourceLabel(result: TaskResult | null, mode: Mode) {
+  if (result?.provenance?.semi_synthetic) return 'Реальные измерения · полусинтетическая симуляция';
   if (mode === 'demo' || result?.provenance?.synthetic_data === true) return 'Синтетические данные';
   if (result?.provenance?.synthetic_data === false) return 'Реальные измерения';
   return 'Источник данных не подтверждён';

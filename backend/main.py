@@ -145,6 +145,7 @@ def create_app(
         if mode == "csv" and (Path(context_root) / "real_data" / LTE_FILE).is_file():
             scenarios.extend([
                 Scenario(id="lte_latest", name="LTE: последний срез измерений", description="Реальные исторические измерения радиоресурсов. Без симуляции топологии.", synthetic_data=False),
+                Scenario(id="lte_stress", name="LTE · полусинтетическая симуляция", description="Пиковый срез Zenodo. Модельные ёмкости и связи, спрос ×2.", synthetic_data=False),
                 Scenario(id="lte_peak", name="LTE: максимальная загрузка архива", description="Реальные измерения при максимальной суммарной загрузке секторов.", synthetic_data=False),
             ])
         if mode == "csv":
@@ -164,7 +165,7 @@ def create_app(
                 return network(context_root,scenario_id)
             except (ValueError,OSError) as exc:
                 raise HTTPException(status_code=503,detail="Invalid source data") from exc
-        if scenario_id in {"lte_latest", "lte_peak"} and mode == "csv":
+        if scenario_id in {"lte_latest", "lte_peak", "lte_stress"} and mode == "csv":
             try:
                 return lte_network(Path(context_root), scenario_id)
             except (OSError, ValueError, UnicodeError, KeyError, csv.Error) as exc:

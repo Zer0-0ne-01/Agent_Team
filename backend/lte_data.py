@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
 
+from backend import hybrid
 from backend.csv_pipeline import CsvTaskRunner, read_csv_file
 from backend.schemas import TaskCreate, TaskStatus
 
@@ -104,6 +105,8 @@ def select_lte(points: list[dict], scenario: str) -> tuple[str, list[dict]]:
 def lte_network(root: Path, scenario: str) -> dict:
     points, _ = load_lte(root)
     _, snapshot = select_lte(points, scenario)
+    if scenario == "lte_stress":
+        return hybrid.topology(p["station_id"] for p in snapshot)
     return {
         "stations": [
             {
@@ -173,6 +176,16 @@ class LteTaskRunner(CsvTaskRunner):
                     "links": [],
                 },
             )
+            stress = task.scenario_id == "lte_stress"
+            warning = hybrid.NOTICE if stress else LIMITATION
+            if stress:
+                if not provenance["verified_source"]:
+                    raise ValueError("Simulation requires verified LTE data")
+                network = hybrid.topology(p["station_id"] for p in snapshot)
+                self.store.save_result(task_id, "network", network)
+                provenance.pop("simulation_unavailable_reason", None)
+                provenance.update(simulation_assumption=warning, semi_synthetic=True,
+                                  limitation="Часовой пояс источника не указан.")
             history = [point for point in points if point["timestamp"] <= anchor]
             provenance["observation_at"] = anchor
             provenance["history_row_count"] = len(history)
@@ -190,11 +203,30 @@ class LteTaskRunner(CsvTaskRunner):
                         f"Пропусков измерений: {provenance['missing_measurements']}; нули сохранены.",
                     ],
                     "risks": [
-                        LIMITATION,
+                        warning,
                         "Это исторические измерения, а не поток оператора в реальном времени.",
                     ],
                 },
             )
+            ranked = sorted(snapshot, key=lambda p: -p["load_pct"])
+            previous_at = (datetime.fromisoformat(anchor) - timedelta(minutes=15)).isoformat()
+            previous = {p["station_id"]: p["load_pct"] for p in history if p["timestamp"] == previous_at}
+            changes = {p["station_id"]: p["load_pct"] - previous[p["station_id"]]
+                       for p in snapshot if p["station_id"] in previous}
+            stats = {
+                "top": {p["station_id"]: p["load_pct"] for p in ranked[:3]},
+                "above85": sum(p["load_pct"] > 85 for p in snapshot),
+                "mean": sum(p["load_pct"] for p in snapshot) / len(snapshot),
+                "jumps20": {k: v for k, v in changes.items() if abs(v) >= 20},
+            }
+            analysis = self.store.get_result(task_id)["analysis"]
+            analysis["statistics"] = stats
+            analysis["findings"].extend([
+                "Лидеры среза: " + ", ".join(f"{k} {v:.2f}%" for k, v in stats["top"].items()),
+                (f"Среднее {stats['mean']:.2f}%. Выше 85%: {stats['above85']}. "
+                f"Скачков на 20 п.п. и более за 15 мин: {len(stats['jumps20'])} из {len(changes)} пар."),
+            ])
+            self.store.save_result(task_id, "analysis", analysis)
             cutoff = datetime.fromisoformat(anchor) - timedelta(hours=2)
             self.store.save_result(
                 task_id,
@@ -258,6 +290,11 @@ class LteTaskRunner(CsvTaskRunner):
                 and p["predicted_demand_mbps"] is None for p in forecast)
             if provenance["verified_source"]:
                 checks["evaluation"] = evaluation["start"] < evaluation["validation_start"] < evaluation["test_start"] < evaluation["end"] == anchor and metrics["sample_count"] > 0
+            simulation = None
+            if stress and all(checks.values()):
+                self.store.update_agent_status(task_id, "runner", "running")
+                simulation = hybrid.run(network, forecast)
+                checks["transfer_replay"] = True
             if not all(checks.values()):
                 raise ValueError("LTE quality checks failed")
             self.store.save_result(
@@ -266,9 +303,9 @@ class LteTaskRunner(CsvTaskRunner):
                 {
                     "review_status": "computed",
                     "summary": "Измерения прочитаны, прогноз и его ошибки рассчитаны по временным парам. Независимая проверка не запускалась.",
-                    "issues": [LIMITATION],
+                    "issues": [warning],
                     "metrics": metrics,
-                    "simulation": None,
+                    "simulation": simulation,
                     "evidence": {
                         "checks": checks,
                         "required_checks": list(checks),
@@ -276,13 +313,13 @@ class LteTaskRunner(CsvTaskRunner):
                     },
                 },
             )
-            self.store.update_agent_status(task_id, "runner", "skipped")
+            self.store.update_agent_status(task_id, "runner", "completed" if stress else "skipped")
             self.store.update_agent_status(task_id, "reviewer", "skipped")
             if task.use_llm:
                 from backend.router import review_task
                 if not review_task(self.store, task_id, task):
                     return
-            self.store.set_warning(task_id, LIMITATION)
+            self.store.set_warning(task_id, warning)
         except (ValueError, KeyError, OSError, UnicodeError, csv.Error) as exc:
             self.store.fail(task_id, f"LTE CSV: {exc}", agent=agent)
         except Exception as exc:

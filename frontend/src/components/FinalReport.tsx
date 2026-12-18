@@ -130,6 +130,9 @@ export function FinalReport({
               ? analysis.summary
               : 'Выводы анализа ещё не получены.'}
           </p>
+          {Array.isArray(analysis.llm_attempts) && (
+            <p className="panel-note">Рекомендации OpenRouter требуют проверки. Числа берите из локальных расчётов.</p>
+          )}
           {strings(analysis.findings).length > 0 && (
             <ul className="findings">
               {strings(analysis.findings).map((text, index) => (
