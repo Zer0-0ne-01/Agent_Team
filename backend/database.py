@@ -143,6 +143,17 @@ class TaskStore:
     def update_status(self, task_id: str, status: TaskStatus) -> None:
         self._update(task_id, "status = ?", (status.value,))
 
+    def begin_retry(self, task_id: str) -> bool:
+        with self._connection() as connection:
+            return connection.execute(
+                "UPDATE tasks SET status=?, updated_at=? WHERE task_id=? AND status IN (?,?)",
+                (TaskStatus.REVIEWING.value,datetime.now(UTC).isoformat(),task_id,
+                 TaskStatus.COMPLETED.value,TaskStatus.COMPLETED_WITH_WARNINGS.value),
+            ).rowcount == 1
+
+    def finish_retry(self, task_id: str) -> None:
+        self._update(task_id, "status = ?, error = NULL", (TaskStatus.COMPLETED.value,))
+
     def set_warning(self, task_id: str, message: str) -> None:
         with self._connection() as connection:
             cursor = connection.execute(

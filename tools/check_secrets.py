@@ -9,7 +9,10 @@ pattern = re.compile(
 )
 keys = [
     os.environ[k].encode()
-    for k in ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "AGENT_TEAM_LLM_API_KEY")
+    for k in (
+        "OPENAI_API_KEY", "OPENROUTER_API_KEY", "AGENT_TEAM_LLM_API_KEY",
+        "GIGACHAT_API_KEY", "CLOUD_RU_FOUNDATION_MODELS_API_KEY",
+    )
     if os.environ.get(k)
 ]
 bad = False

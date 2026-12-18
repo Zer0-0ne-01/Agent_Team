@@ -1,0 +1,78 @@
+{
+  "browser": "Chromium in-app browser",
+  "sequenceWithoutReload": [
+    {
+      "source": "lte_stress",
+      "stations": 73,
+      "linksBefore": 146,
+      "linksAfter": 146,
+      "overloadBefore": 1,
+      "overloadAfter": 0,
+      "positionsUnchanged": true
+    },
+    {
+      "source": "netdata",
+      "shown": 60,
+      "topology": "absent"
+    },
+    {
+      "source": "city",
+      "heading": "Есть остаточные риски"
+    },
+    {
+      "source": "peak",
+      "heading": "Есть остаточные риски"
+    },
+    {
+      "source": "normal",
+      "links": 15,
+      "offline": 0,
+      "stations": 10,
+      "unknown": 0
+    },
+    {
+      "source": "event",
+      "links": 15,
+      "offline": 0,
+      "stations": 10,
+      "unknown": 0
+    },
+    {
+      "source": "station_failure",
+      "stations": 10,
+      "links": 15,
+      "unknown": 0,
+      "offline": 1
+    },
+    {
+      "source": "lte_latest",
+      "links": 0,
+      "stations": 73,
+      "unknown": 0
+    },
+    {
+      "source": "lte_peak",
+      "stations": 73,
+      "links": 0,
+      "unknown": 0
+    },
+    {
+      "source": "normal",
+      "openrouter": "configuration unavailable",
+      "retryAccepted": true,
+      "positionsUnchanged": true,
+      "stations": 10,
+      "links": 15
+    }
+  ],
+  "productionSmoke": [
+    {
+      "source": "station_failure",
+      "build": "production-preview",
+      "stations": 10,
+      "links": 15,
+      "offline": 1,
+      "unknown": 0
+    }
+  ]
+}

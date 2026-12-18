@@ -1,0 +1,35 @@
+{
+  "browser": "Chromium in-app browser",
+  "sequenceWithoutReload": [
+    "lte_stress",
+    "netdata",
+    "city"
+  ],
+  "lteStress": {
+    "stations": 73,
+    "linksBefore": 146,
+    "linksAfter": 146,
+    "overloadBefore": 1,
+    "overloadAfter": 0,
+    "positionsStable": true,
+    "uniquePositions": 73,
+    "agentStatuses": [
+      "completed",
+      "completed",
+      "completed"
+    ],
+    "analystCallsAfterRetry": 2
+  },
+  "copyConfirmed": true,
+  "netdata": {
+    "completed": 3,
+    "links": 0,
+    "stations": 0,
+    "unknown": 0
+  },
+  "city": {
+    "completed": 3,
+    "links": 0
+  },
+  "clipboardReadAvailable": false
+}

@@ -24,6 +24,7 @@ export function useTask(client: TaskClient, id: string | null, interval = 2500) 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    let failures = 0;
     let timer: ReturnType<typeof setTimeout>;
     if (!id) {
       setSnapshot({
@@ -45,12 +46,41 @@ export function useTask(client: TaskClient, id: string | null, interval = 2500) 
       try {
         const task = await client.getTask(id!, controller.signal);
         if (!active) return;
-        setSnapshot((previous) => ({ ...previous, scope, task, loading: false }));
         const result = await client.getResult(id!, controller.signal);
         if (!active) return;
-        setSnapshot({ scope, task, result, error: null, loading: false, updatedAt: Date.now() });
+        failures = 0;
+        setSnapshot((previous) => {
+          const old = previous.scope === scope ? previous.result : null;
+          const network = result.network?.stations.length ? result.network : old?.network;
+          const ids = new Set(network?.stations.map((station) => station.station_id));
+          const retainedLinks = old?.network?.links.filter(
+            (link) => ids.has(link.source_id) && ids.has(link.target_id),
+          );
+          const current =
+            old && !terminal(task.status)
+              ? {
+                  ...result,
+                  network: network && !network.links.length && retainedLinks?.length
+                    ? { ...network, links: retainedLinks }
+                    : network,
+                  simulation: result.simulation || old.simulation,
+                  forecast: result.forecast.length ? result.forecast : old.forecast,
+                  history: result.history?.length ? result.history : old.history,
+                }
+              : result;
+          return {
+            scope,
+            task,
+            result: current,
+            error: null,
+            loading: false,
+            updatedAt: Date.now(),
+          };
+        });
         if (!terminal(task.status)) timer = setTimeout(poll, interval);
       } catch (error) {
+        if (active && ++failures <= 3)
+          timer = setTimeout(poll, Math.max(1000, interval) * failures);
         if (active)
           setSnapshot((previous) => ({
             ...previous,
