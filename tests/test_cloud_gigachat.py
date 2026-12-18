@@ -45,7 +45,12 @@ def test_cloud_endpoint_key_and_russian_payload(role):
         assert body["max_tokens"] == 512
         assert body["temperature"] == 0
         assert body["stream"] is False
-        assert body["response_format"] == {"type": "json_object"}
+        output = body["response_format"]
+        assert output["type"] == "json_schema"
+        assert output["json_schema"]["strict"] is True
+        schema = output["json_schema"]["schema"]
+        assert schema["additionalProperties"] is False
+        assert schema["properties"]["recommendation"]["maxLength"] == 400
         assert "reasoning" not in body
         assert json.loads(body["messages"][1]["content"])["task"] == TASK.prompt
         return answer()
@@ -165,3 +170,106 @@ def test_cloud_quota_preserves_local_results_and_stops_other_roles(monkeypatch):
         }
         assert len(data["network"]["stations"]) == len(data["forecast"]) == 10
         assert len(data["network"]["links"]) == 15 and data["simulation"]
+
+
+@pytest.mark.parametrize("metadata", [
+    {"prompt_tokens_cost": 1, "generated_tokens_cost": 0},
+    {"prompt_tokens_cost": 0, "generated_tokens_cost": 1},
+    {"prompt_tokens_cost": None, "generated_tokens_cost": 0},
+    {"prompt_tokens_cost": -1, "generated_tokens_cost": 0},
+    {"prompt_tokens_cost": False, "generated_tokens_cost": 0},
+    {},
+])
+def test_nonzero_or_unknown_tariff_never_generates(monkeypatch, metadata):
+    calls, trace = [], []
+    original = httpx.Client
+
+    def reply(request):
+        calls.append(request.method)
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": [{"id": MODEL, "metadata": metadata}]})
+        return answer()
+
+    monkeypatch.setattr(router.httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(reply)}))
+    with pytest.raises(RuntimeError, match="free access unavailable"):
+        router.advise("Data Analyst", TASK, "измерения", trace=trace)
+    assert calls == ["GET"]
+    assert trace[0]["pricing"] == "unavailable"
+
+
+def test_zero_tariff_is_checked_before_generation(monkeypatch):
+    calls, trace = [], []
+    original = httpx.Client
+
+    def reply(request):
+        calls.append(request.method)
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": [{"id": MODEL, "metadata": {
+                "prompt_tokens_cost": 0, "generated_tokens_cost": 0,
+            }}]})
+        return answer()
+
+    monkeypatch.setattr(router.httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(reply)}))
+    assert router.advise("Data Analyst", TASK, "измерения", trace=trace)
+    assert calls == ["GET", "POST"] and trace[0]["pricing"] == "free"
+
+
+def test_invalid_json_retries_same_model_without_backup():
+    calls, trace = [], []
+
+    def reply(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 1:
+            return httpx.Response(200, json={"choices": [{"finish_reason": "stop",
+                "message": {"content": '{"recommendation":'}}]})
+        return answer()
+
+    assert router.advise("Data Analyst", TASK, "измерения", trace=trace,
+                         transport=httpx.MockTransport(reply))
+    assert len(calls) == 2 and calls[1]["model"] == MODEL
+    assert calls[0]["messages"] != calls[1]["messages"]
+    assert trace[0]["json"] == "invalid JSON" and trace[1]["json"] == "valid"
+    assert not trace[1]["fallback"]
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_unavailable_price_catalog_never_generates(monkeypatch, status):
+    calls, trace = [], []
+    original = httpx.Client
+
+    def reply(request):
+        calls.append(request.method)
+        return httpx.Response(status)
+
+    monkeypatch.setattr(router.httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(reply)}))
+    with pytest.raises(RuntimeError, match="free access unavailable"):
+        router.advise("Data Analyst", TASK, "измерения", trace=trace)
+    assert calls == ["GET"] and trace[0]["pricing_http"] == status
+
+
+def test_paid_fallback_is_blocked_after_free_primary_failure(monkeypatch):
+    monkeypatch.setenv("GIGACHAT_FALLBACK_MODEL", SMALL_MODEL)
+    calls, trace = [], []
+    original = httpx.Client
+
+    def reply(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": [
+                {"id": model, "metadata": {
+                    "prompt_tokens_cost": cost, "generated_tokens_cost": cost,
+                }} for model, cost in [(MODEL, 0), (SMALL_MODEL, 12.2)]
+            ]})
+        model = json.loads(request.content)["model"]
+        calls.append(model)
+        return httpx.Response(503)
+
+    monkeypatch.setattr(router.httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(reply)}))
+    with pytest.raises(RuntimeError, match="free access unavailable"):
+        router.advise("Data Analyst", TASK, "измерения", trace=trace)
+    assert calls == [MODEL]
+    assert len(trace) == 2 and trace[-1]["pricing"] == "unavailable"

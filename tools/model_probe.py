@@ -42,6 +42,7 @@ def main():
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--models", nargs="+", default=[router.DEFAULT_MODEL])
     parser.add_argument("--repetitions", type=int, choices=range(2, 4), default=2)
+    parser.add_argument("--budgets", nargs="+", type=int, choices=(512, 1024, 2048), default=[512, 1024, 2048])
     parser.add_argument("--max-requests", type=int, default=12)
     parser.add_argument(
         "--output", type=Path, default=Path("artifacts/gigachat-model-probe.json")
@@ -79,7 +80,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     used = 0
     for repetition in range(args.repetitions):
-        for budget in (512, 1024, 2048):
+        for budget in args.budgets:
             for model in models:
                 for role, task, context in contexts:
                     if used + 2 > args.max_requests:

@@ -79,6 +79,8 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
             ['Запрос', a.model],
             ['Фактически', a.actual_model],
             ['Поставщик', a.provider],
+            ['Тариф', a.pricing === 'free' ? 'Бесплатный' : a.pricing === 'unavailable' ? 'Не подтверждён' : '—'],
+            ['Проверка тарифа, HTTP', a.pricing_http],
             ['HTTP', a.http],
             ['Время, мс', a.elapsed_ms],
             ['Завершение', a.finish_reason],

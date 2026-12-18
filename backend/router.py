@@ -221,7 +221,14 @@ def advise(role, task, context, previous="", *, transport=None, trace=None):
     payload = {
         "model": model,
         "max_tokens": budget,
-        "response_format": {"type": "json_object"},
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "agent_recommendation",
+                "strict": True,
+                "schema": Advice.model_json_schema(),
+            },
+        },
         "temperature": 0,
         "stream": False,
         "messages": [
@@ -307,6 +314,24 @@ def _retry_after(value):
         return None
 
 
+def _free_access(client, key, model, event):
+    event["pricing"] = "unavailable"
+    try:
+        response = client.get(BASE_URL + "/models", headers={"Authorization": "Bearer " + key})
+        event["pricing_http"] = response.status_code
+        response.raise_for_status()
+        metadata = next(m["metadata"] for m in response.json()["data"] if m["id"] == model)
+        if not isinstance(metadata, dict):
+            raise TypeError("Missing tariff")
+        costs = [metadata.get(k) for k in ("prompt_tokens_cost", "generated_tokens_cost")]
+        if not all(type(cost) in (int, float) and cost == 0 for cost in costs):
+            raise ValueError("Nonzero or unknown tariff")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, StopIteration):
+        event["outcome"] = "free access unavailable"
+        raise RuntimeError("free access unavailable") from None
+    event["pricing"] = "free"
+
+
 def _request(role, base, key, payload, transport, trace, *, stress=False):
     global _next_call, _daily_until, _quota_until, _account
     primary = payload["model"]
@@ -317,6 +342,7 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
             raise ValueError("Invalid fallback")
         models.append(backup)
     retry_delay = 0
+    previous_outcome = None
     ca_bundle = os.getenv("GIGACHAT_CA_BUNDLE_FILE")
     try:
         verify = ssl.create_default_context(cafile=ca_bundle) if ca_bundle else True
@@ -333,6 +359,14 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
             if retry_delay:
                 time.sleep(retry_delay)
             options = {**payload, "model": model}
+            if attempt > 1 and previous_outcome in (
+                "invalid JSON", "invalid schema", "empty response", "length", "unexpected language",
+            ):
+                options["messages"] = [
+                    *payload["messages"],
+                    {"role": "user", "content": "Верни только объект по заданной JSON-схеме. "
+                     "Одно непустое русское предложение до 300 символов, без пояснений и дополнительных полей."},
+                ]
             if model == "GigaChat/GigaChat-4-37B-A3":
                 options["chat_template_kwargs"] = {"reasoning": False}
             if transport is None:
@@ -358,6 +392,8 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
                 "max_tokens": options["max_tokens"],
             }
             try:
+                if transport is None:
+                    _free_access(client, key, model, event)
                 with client.stream(
                     "POST",
                     base + "/chat/completions",
@@ -514,6 +550,12 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
                 pass
             finally:
                 event["elapsed_ms"] = round((time.monotonic() - started) * 1000)
+                previous_outcome = event["outcome"]
+                if attempt == 1 and len(models) == 1 and event["outcome"] in (
+                    "invalid JSON", "invalid schema", "empty response", "length", "unexpected language",
+                ):
+                    models.append(primary)
+                    retry_delay = 1
                 if trace is not None:
                     trace.append(event)
                 if event["outcome"] != "validated":

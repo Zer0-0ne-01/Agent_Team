@@ -29,8 +29,10 @@ it('labels a retry of the primary model as the primary route', () => {
     input: { prompt: 'Проверь сеть', scenario_id: 'normal', horizon_min: 15, use_llm: true },
   }} analysis={{ llm_attempts: [{
     role: 'Data Analyst', model: 'example/model:free', attempt: 2, fallback: false,
+    pricing: 'free', pricing_http: 200,
   }] }} />);
   expect(screen.getByText('Основной')).toBeInTheDocument();
+  expect(screen.getByText('Бесплатный')).toBeInTheDocument();
   expect(screen.queryByText('Резервный')).not.toBeInTheDocument();
 });
 

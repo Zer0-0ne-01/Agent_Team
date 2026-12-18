@@ -41,7 +41,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--lte", action="store_true")
-    parser.add_argument("--env-file", type=Path)
+    parser.add_argument("--env-file", type=Path, default=ROOT / ".env" if (ROOT / ".env").is_file() else None)
     parser.add_argument("--api-port", type=int, default=8000)
     parser.add_argument("--site-port", type=int, default=5173)
     args = parser.parse_args()
