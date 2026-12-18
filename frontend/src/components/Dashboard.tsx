@@ -80,7 +80,7 @@ export function Dashboard({
     [networkAttempt, setNetworkAttempt] = useState(0),
     [copied, setCopied] = useState(false),
     [copyError, setCopyError] = useState(false);
-  const networkKey = `${mode}:${scenario}`;
+  const networkKey = `${mode}:${task?.task_id}:${scenario}`;
   const [networkState, setNetworkState] = useState<{
     key: string;
     data: Network;
@@ -116,7 +116,7 @@ export function Dashboard({
       controller.abort();
     };
   }, [client, scenario, networkKey, networkAttempt]);
-  const network = result?.network
+  const network = result?.network?.stations.length
     ? { data: result.network, error: null, loading: false }
     : networkState.key === networkKey
       ? networkState
@@ -133,7 +133,7 @@ export function Dashboard({
       ? network.data.stations
       : normalizeNetwork({ stations: inferred }).stations,
     result,
-    view,
+    view === 'after' && !rows(result?.simulation?.after).length ? 'before' : view,
     horizon,
   );
   const stressSource = scenario === 'lte_stress'
@@ -360,7 +360,7 @@ export function Dashboard({
           {external ? 'Прогноз по измерениям' : real ? 'Прогноз LTE' : computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
         </span>
       </div>
-      <AgentStatus task={task} />
+      <AgentStatus task={task} analysis={result?.analysis} retry={client.retryAgent} onRefresh={onRefresh} />
       <div className="section-title network-section-title">
         <div>
           <h2>Что происходит в сети</h2>
@@ -400,10 +400,12 @@ export function Dashboard({
           Получаем станции сценария…
         </p>
       )}
-      {external && result ? (
+      {external && !result ? <p role="status">Ожидаем измерения источника…</p> : external && result ? (
         <MeasuredChart result={result} city={city} selected={selection} onSelect={setSelected} />
       ) : <div className="network-grid">
         <NetworkMap
+          pending={!!task && !terminal(task.status)}
+          stress={scenario === 'lte_stress'}
           real={real}
           stations={stations}
           links={network.data.links}

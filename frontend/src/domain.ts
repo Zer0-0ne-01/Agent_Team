@@ -76,6 +76,7 @@ export interface TaskResult {
   history?: HistoryPoint[];
 }
 export interface TaskClient {
+  retryAgent?: (id: string, role: string) => Promise<Task>;
   mode: Mode;
   getTask(id: string, signal?: AbortSignal): Promise<Task>;
   getResult(id: string, signal?: AbortSignal): Promise<TaskResult>;

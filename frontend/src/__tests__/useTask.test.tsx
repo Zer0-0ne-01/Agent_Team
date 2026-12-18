@@ -27,6 +27,26 @@ function client(getTask: TaskClient['getTask']): TaskClient {
 }
 
 describe('task polling', () => {
+  it('retains a calculated map while the same task is reviewing a single role', async () => {
+    const api = client(async () => task('A', 'reviewing'));
+    const network = {
+      stations: ['A', 'B'].map((station_id) => ({
+        station_id,
+        x: null,
+        y: null,
+        capacity_mbps: 100,
+      })),
+      links: [{ source_id: 'A', target_id: 'B', max_transfer_mbps: 25 }],
+    };
+    const simulation = { before: [{ station_id: 'A', load_pct: 95 }] };
+    let calls = 0;
+    api.getResult = async () => (++calls === 1 ? { ...result, network, simulation } : result);
+    const { result: state, unmount } = renderHook(() => useTask(api, 'A', 25));
+    await waitFor(() => expect(calls).toBeGreaterThan(1));
+    expect(state.current.result?.network).toEqual(network);
+    expect(state.current.result?.simulation).toEqual(simulation);
+    unmount();
+  });
   it('stops polling when a terminal task and its result have arrived', async () => {
     const getTask = vi.fn(async () => task('A', 'completed'));
     const api = client(getTask);

@@ -122,6 +122,11 @@ def main():
                     "OPENROUTER_API_KEY",
                     "OPENROUTER_BASE_URL",
                     "OPENROUTER_MODEL",
+                    "OPENROUTER_FALLBACK_MODEL",
+                    "OPENROUTER_MAX_TOKENS",
+                    *(f"OPENROUTER_{role}_{option}"
+                      for role in ("ANALYST", "DATA_ENGINEER", "ML_ENGINEER")
+                      for option in ("MODEL", "FALLBACK_MODEL", "MAX_TOKENS")),
                 ):
                     if key in os.environ:
                         child[key] = os.environ[key]
