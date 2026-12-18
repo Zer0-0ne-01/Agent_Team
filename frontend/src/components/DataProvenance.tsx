@@ -36,7 +36,7 @@ export function DataProvenance({ result, mode }: { result: TaskResult | null; mo
         <div>
           <span>Срез наблюдений</span>
           <strong>
-            {Number.isFinite(observed)
+            {data.source === 'Performance_4G_Weekday.csv' ? String(data.observation_at) : Number.isFinite(observed)
               ? new Date(observed).toLocaleString('ru-RU', {
                   timeZone: unspecified ? 'UTC' : undefined,
                 })

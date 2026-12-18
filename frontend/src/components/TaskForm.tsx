@@ -18,6 +18,8 @@ export function TaskForm({
       scenarios.some((s) => s.id === 'peak') ? 'peak' : scenarios[0]?.id || '',
     ),
     [horizon, setHorizon] = useState(15);
+  const horizons = scenario === 'city' ? [60] : scenario === 'netdata' ? [30, 60] : [15, 30, 60];
+  const selectedHorizon = horizons.includes(horizon) ? horizon : horizons[0];
   const [submitting, setSubmitting] = useState(false),
     [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null),
@@ -69,7 +71,7 @@ export function TaskForm({
         prompt: prompt.trim(),
         scenario_id: scenario,
         ...(mode === 'live' && useLLM ? { use_llm: true } : {}),
-        horizon_min: horizon,
+        horizon_min: selectedHorizon,
       });
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Не удалось создать задачу');
@@ -103,7 +105,7 @@ export function TaskForm({
         <div className="eyebrow">НОВАЯ ЗАДАЧА · {mode === 'demo' ? 'DEMO' : 'BACKEND'}</div>
         <h2 id="task-form-title">Какую проблему решаем?</h2>
         <p className="modal-intro">
-          Выберите сценарий и опишите, что команде нужно проверить в сети.
+          Выберите датасет и сценарий, затем опишите, что команде нужно проверить в сети.
         </p>
         <form onSubmit={(event) => void submit(event)}>
           <label className="field-label" htmlFor="task-prompt">
@@ -157,11 +159,11 @@ export function TaskForm({
               </label>
               <select
                 id="task-horizon"
-                value={horizon}
+                value={selectedHorizon}
                 onChange={(event) => setHorizon(Number(event.target.value))}
                 disabled={submitting}
               >
-                {[15, 30, 60].map((h) => (
+                {horizons.map((h) => (
                   <option key={h} value={h}>
                     {h} минут
                   </option>

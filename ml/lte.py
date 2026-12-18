@@ -9,6 +9,8 @@ import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor
 from threadpoolctl import threadpool_limits
 
+from ml.onset import evaluate_onsets
+
 STEP = timedelta(minutes=15)
 LAGS = (0, 1, 2, 4, 96, 192, 672)
 
@@ -156,6 +158,7 @@ def train(points, minutes, *, september=False):
         cols = np.flatnonzero(np.isfinite(y[-1]))
         last = (len(clock) - 1, cols)
         estimates = predict(method, last)
+        onset = evaluate_onsets(x,y,steps,(train_idx,val_idx,test_idx))
     alerts = early_warning(y[test_idx], x[test_idx][:, 1], steps)
     onsets = (y[test_idx] <= 85) & (targets(test_idx) > 85)
     warnings = early_warning(y[last], x[last][:, 1], steps)
@@ -182,6 +185,7 @@ def train(points, minutes, *, september=False):
         "test": test,
         "test_baseline": baseline,
         "selected": method,
+        "onset": onset,
         "early_warning_ids": [ids[i] for i in cols[warnings]],
         "early_warning_test": {
             "onsets": int(onsets.sum()),

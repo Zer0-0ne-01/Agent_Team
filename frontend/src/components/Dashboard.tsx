@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DataProvenance } from './DataProvenance';
 import { AgentStatus } from './AgentStatus';
+import { MeasuredChart } from './MeasuredChart';
 import { NetworkMap } from './NetworkMap';
 import { ForecastChart } from './ForecastChart';
 import { OptimizationResult } from './OptimizationResult';
@@ -69,6 +70,8 @@ export function Dashboard({
   const computed = task?.execution_kind === 'csv';
   const real = result?.provenance?.synthetic_data === false || task?.input?.scenario_id.startsWith('lte_');
   const scenario = task?.input?.scenario_id;
+  const city = scenario === 'city';
+  const external = city || scenario === 'netdata';
   const availableHorizons = [...new Set(result?.forecast.map((point) => point.horizon_min) || [])];
   const horizon =
     task?.input?.horizon_min ?? (availableHorizons.length === 1 ? availableHorizons[0] : null);
@@ -289,18 +292,18 @@ export function Dashboard({
       <section className="kpi-grid" aria-label="Сводка сети">
         <div className="kpi-card">
           <div>
-            <span>{real ? 'Секторы LTE' : 'Станции в сценарии'}</span>
+            <span>{city ? 'Станции City' : scenario === 'netdata' ? 'Ячейки NetData' : real ? 'Секторы LTE' : 'Станции в сценарии'}</span>
             <Radio size={17} />
           </div>
           <strong>
             {stations.length || '—'}
-            <small>{real ? 'секторов' : 'станций'}</small>
+            <small>{city ? 'станций' : real ? 'секторов' : 'станций'}</small>
           </strong>
-          <p>{real ? 'Измерения по секторам' : offline ? `${offline} недоступна` : 'Схема базовых станций'}</p>
+          <p>{city ? 'Относительные координаты' : real ? 'Измерения по секторам' : offline ? `${offline} недоступна` : 'Схема базовых станций'}</p>
         </div>
         <div className="kpi-card">
           <div>
-            <span>В зоне риска</span>
+            <span>{city ? 'Нагрузка в процентах' : 'В зоне риска'}</span>
             <CircleAlert size={17} />
           </div>
           <strong className={risk ? 'text-risk' : ''}>
@@ -308,7 +311,7 @@ export function Dashboard({
             <small>{known ? `из ${known} с данными` : 'нет данных'}</small>
           </strong>
           <p>
-            {unknown > 0
+            {city ? 'Неизвестна ёмкость станций' : unknown > 0
               ? `${unknown} без данных о нагрузке`
               : stations.some((s) => s.level === 'overload')
                 ? `${stations.filter((s) => s.level === 'overload').length} с перегрузкой >100%`
@@ -351,7 +354,7 @@ export function Dashboard({
         </div>
         <span className="quiet-badge">
           {computed ? 'CSV' : '3 агента'} <ChevronRight size={13} />{' '}
-          {real ? 'Прогноз LTE' : computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
+          {external ? 'Прогноз по измерениям' : real ? 'Прогноз LTE' : computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
         </span>
       </div>
       <AgentStatus task={task} />
@@ -392,7 +395,9 @@ export function Dashboard({
           Получаем станции сценария…
         </p>
       )}
-      <div className="network-grid">
+      {external && result ? (
+        <MeasuredChart result={result} city={city} selected={selection} onSelect={setSelected} />
+      ) : <div className="network-grid">
         <NetworkMap
           real={real}
           stations={stations}
@@ -407,7 +412,7 @@ export function Dashboard({
           stations={stations.map((s) => s.station_id)}
           onSelect={setSelected}
         />
-      </div>
+      </div>}
       <div className="bottom-grid">
         <OptimizationResult
           simulation={result?.simulation}
@@ -429,7 +434,7 @@ export function Dashboard({
           </div>
           <p>
             {result?.provenance?.synthetic_data === false
-              ? 'LTE · проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
+              ? 'Проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
               : computed
               ? 'Сервер рассчитывает прогноз и симуляцию, проверяет сохранение спроса и ограничения переносов. Независимый Runner и LLM Reviewer не запускались.'
               : 'Результат проходит симулятор и Quality Gate. Проверки, замечания и изменения кода собраны в отчёте.'}

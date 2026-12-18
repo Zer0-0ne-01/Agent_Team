@@ -33,7 +33,7 @@ def review_task(store, task_id, task):
             "source": source["source"],
             "time": source["observation_at"],
             "method": source["method"],
-            "unit": "RB %" if not source["synthetic_data"] else "Mbps",
+            "unit": source.get("measurement", "Mbps"),
             "metrics": data["ml"]["metrics"],
             "simulation": bool(data["tests"].get("simulation")),
         },

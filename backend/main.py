@@ -14,6 +14,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 from backend.csv_pipeline import CsvTaskRunner, read_csv_file
 from backend.database import TaskNotFoundError, TaskStore
 from backend.lte_data import LTE_FILE, LteTaskRunner, lte_network
+from backend.measured import HORIZONS, MeasuredRunner
 from backend.orchestrator import AgentServices, TaskOrchestrator, classify_task
 from backend.schemas import (
     Scenario,
@@ -23,6 +24,7 @@ from backend.schemas import (
     TaskStatus,
     TestResult,
 )
+from backend.sources import FILES
 from backend.task_tracker import GitVerseTaskTracker
 
 logger = logging.getLogger(__name__)
@@ -82,6 +84,7 @@ def create_app(
     if mode == "agents" and services is None:
         from backend.services import local_services
         services = local_services(context_root)
+    measured_runner = MeasuredRunner(store, Path(context_root))
     csv_runner = CsvTaskRunner(store, Path(context_root))
     lte_runner = LteTaskRunner(store, Path(context_root))
     active_tracker = tracker if tracker is not None else GitVerseTaskTracker.from_environment()
@@ -144,10 +147,23 @@ def create_app(
                 Scenario(id="lte_latest", name="LTE: последний срез измерений", description="Реальные исторические измерения радиоресурсов. Без симуляции топологии.", synthetic_data=False),
                 Scenario(id="lte_peak", name="LTE: максимальная загрузка архива", description="Реальные измерения при максимальной суммарной загрузке секторов.", synthetic_data=False),
             ])
+        if mode == "csv":
+            for key, name, description in (
+                ("netdata","NetData · 4G, будний день","Загрузка PRB. Шаг 30 минут, время суток без календарной даты."),
+                ("city","City Cellular Traffic Map","HTTP-трафик в МБ за час. Координаты относительные. Переходы между станциями неизвестны."),
+            ):
+                if (Path(context_root)/"real_data"/FILES[key][0]).is_file():
+                    scenarios.append(Scenario(id=key,name=name,description=description,synthetic_data=False))
         return scenarios
 
     @app.get("/api/scenarios/{scenario_id}/stations")
     def get_scenario_stations(scenario_id: str) -> dict[str, object]:
+        if scenario_id in HORIZONS and scenario_id in {s.id for s in list_scenarios()}:
+            from backend.measured import network
+            try:
+                return network(context_root,scenario_id)
+            except (ValueError,OSError) as exc:
+                raise HTTPException(status_code=503,detail="Invalid source data") from exc
         if scenario_id in {"lte_latest", "lte_peak"} and mode == "csv":
             try:
                 return lte_network(Path(context_root), scenario_id)
@@ -195,6 +211,8 @@ def create_app(
     ) -> TaskResponse:
         if payload.scenario_id not in {scenario.id for scenario in list_scenarios()}:
             raise HTTPException(status_code=422, detail="Unknown scenario_id")
+        if payload.scenario_id in HORIZONS and payload.horizon_min not in HORIZONS[payload.scenario_id]:
+            raise HTTPException(status_code=422,detail="Недоступный горизонт для этого источника")
         if payload.use_llm and mode != "csv":
             raise HTTPException(status_code=503, detail="OpenRouter unavailable in this configuration")
         task = store.create(payload, classify_task(payload.prompt))
@@ -202,6 +220,8 @@ def create_app(
             raise RuntimeError("Task was not persisted")
         store.save_result(task.task_id, "execution", {"kind": mode})
         runner = lte_runner if payload.scenario_id.startswith("lte_") else csv_runner
+        if payload.scenario_id in HORIZONS:
+            runner = measured_runner
         background_tasks.add_task(runner.execute if mode == "csv" else orchestrator.execute, task.task_id)
         return store.get(task.task_id)
 

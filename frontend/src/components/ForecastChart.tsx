@@ -26,7 +26,7 @@ export function ForecastChart({ result, stationId, horizon, stations, onSelect }
         Number.isFinite(p.load_pct) &&
         Number.isFinite(parse(p.timestamp)),
     )
-    .map((p) => ({ x: parse(p.timestamp), y: p.load_pct }))
+    .map((p) => ({ x: parse(p.timestamp), y: p.load_pct! }))
     .sort((a, b) => a.x - b.x);
   const predictions = (result?.forecast || [])
     .filter(
