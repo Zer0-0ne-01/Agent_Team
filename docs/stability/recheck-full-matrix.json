@@ -1,0 +1,167 @@
+{
+  "unique_prompt_scenario_horizon_cases": 720,
+  "distinct_prompts": 30,
+  "groups": [
+    {
+      "scenario": "normal",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "normal",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "normal",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "peak",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "peak",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "peak",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "event",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "event",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "event",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "station_failure",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "station_failure",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "station_failure",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-matrix.txt"
+    },
+    {
+      "scenario": "lte_latest",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_latest.txt"
+    },
+    {
+      "scenario": "lte_latest",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_latest.txt"
+    },
+    {
+      "scenario": "lte_latest",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_latest.txt"
+    },
+    {
+      "scenario": "lte_stress",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_stress.txt"
+    },
+    {
+      "scenario": "lte_stress",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_stress.txt"
+    },
+    {
+      "scenario": "lte_stress",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_stress.txt"
+    },
+    {
+      "scenario": "lte_peak",
+      "horizon_min": 15,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_peak.txt"
+    },
+    {
+      "scenario": "lte_peak",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_peak.txt"
+    },
+    {
+      "scenario": "lte_peak",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-lte_peak.txt"
+    },
+    {
+      "scenario": "netdata",
+      "horizon_min": 30,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-netdata.txt"
+    },
+    {
+      "scenario": "netdata",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-netdata.txt"
+    },
+    {
+      "scenario": "city",
+      "horizon_min": 60,
+      "distinct_prompts": 30,
+      "log": "artifacts/stability-full-city.txt"
+    }
+  ],
+  "comparison_fields": [
+    "network",
+    "ml",
+    "tests"
+  ],
+  "controlled_errors": [
+    "provider 429",
+    "finish_reason=length with content=null"
+  ],
+  "serial_run_stopped_to_shard_lte": true,
+  "remaining_source_processes_exit_codes": {
+    "lte_latest": 0,
+    "lte_stress": 0,
+    "lte_peak": 0,
+    "netdata": 0,
+    "city": 0
+  }
+}

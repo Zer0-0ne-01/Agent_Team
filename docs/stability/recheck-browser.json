@@ -64,5 +64,15 @@
       "stations": 10,
       "links": 15
     }
+  ],
+  "productionSmoke": [
+    {
+      "source": "station_failure",
+      "build": "production-preview",
+      "stations": 10,
+      "links": 15,
+      "offline": 1,
+      "unknown": 0
+    }
   ]
 }

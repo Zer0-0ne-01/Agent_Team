@@ -47,7 +47,7 @@ PROMPTS = (
 )
 
 
-def main(*, full=False):
+def main(*, full=False, scenarios=None):
     logging.getLogger("backend.router").setLevel(logging.ERROR)
     model = router.advise
     calls = 0
@@ -106,10 +106,14 @@ def main(*, full=False):
     ):
         app = create_app(database_path=":memory:", execution_mode="csv")
         with TestClient(app) as client:
-            scenarios = client.get("/api/scenarios").json()
-            assert len(scenarios) == 9
-            for row in scenarios:
+            available = client.get("/api/scenarios").json()
+            assert len(available) == 9
+            selected = set(scenarios or (row["id"] for row in available))
+            assert selected <= {row["id"] for row in available}
+            for row in available:
                 scenario = row["id"]
+                if scenario not in selected:
+                    continue
                 for h in (
                     [60]
                     if scenario == "city"
@@ -155,10 +159,13 @@ def main(*, full=False):
                         total += 1
                     print(scenario, h, total, flush=True)
     print("Controlled calls", calls)
-    assert len(set(PROMPTS)) == 30 and total == 720
+    expected = sum(30 if source == "city" else 60 if source == "netdata" else 90 for source in selected)
+    assert len(set(PROMPTS)) == 30 and total == expected
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true", help="Create a task for every prompt")
-    main(full=parser.parse_args().full)
+    parser.add_argument("--scenarios", nargs="+", help="Run only the selected source scenarios")
+    args = parser.parse_args()
+    main(full=args.full, scenarios=args.scenarios)
