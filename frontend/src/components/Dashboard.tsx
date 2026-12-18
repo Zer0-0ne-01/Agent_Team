@@ -80,7 +80,7 @@ export function Dashboard({
     [networkAttempt, setNetworkAttempt] = useState(0),
     [copied, setCopied] = useState(false),
     [copyError, setCopyError] = useState(false);
-  const networkKey = `${mode}:${scenario}`;
+  const networkKey = `${mode}:${task?.task_id}:${scenario}`;
   const [networkState, setNetworkState] = useState<{
     key: string;
     data: Network;
@@ -116,7 +116,11 @@ export function Dashboard({
       controller.abort();
     };
   }, [client, scenario, networkKey, networkAttempt]);
-  const network = result?.network
+  useEffect(() => {
+    setView('before');
+    setSelected('BS-03');
+  }, [networkKey]);
+  const network = result?.network?.stations.length
     ? { data: result.network, error: null, loading: false }
     : networkState.key === networkKey
       ? networkState
@@ -132,8 +136,8 @@ export function Dashboard({
     network.data.stations.length
       ? network.data.stations
       : normalizeNetwork({ stations: inferred }).stations,
-    result,
-    view,
+    scenario === 'lte_stress' && !result?.simulation ? null : result,
+    view === 'after' && !rows(result?.simulation?.after).length ? 'before' : view,
     horizon,
   );
   const stressSource = scenario === 'lte_stress'
@@ -151,14 +155,15 @@ export function Dashboard({
       object(comparison.baseline).overloaded_station_minutes,
       object(comparison.optimized).overloaded_station_minutes,
     );
-  const currentStage =
-    task?.status === 'revision'
-      ? 2
-      : task?.status === 'fetching_repository'
-        ? 0
-        : task?.status === 'completed_with_warnings'
-          ? 5
-          : stages.findIndex(([status]) => status === task?.status);
+  const stageStates = [
+    'completed',
+    task?.agent_statuses.analyst,
+    task?.agent_statuses.ml_engineer,
+    task?.agent_statuses.runner,
+    task?.agent_statuses.reviewer,
+    task && terminal(task.status) ? (task.status === 'failed' ? 'failed' : 'completed') : 'pending',
+  ];
+  const cityTotal = result?.forecast.reduce((sum, point) => sum + (point.predicted_volume_mb ?? 0), 0);
   const failed = task?.status === 'failed',
     warnings = task?.status === 'completed_with_warnings';
   const title = !task
@@ -166,7 +171,7 @@ export function Dashboard({
     : failed
       ? 'Задача требует внимания'
       : warnings
-        ? 'Есть остаточные риски'
+        ? 'Расчёт завершён с предупреждениями'
         : terminal(task.status)
           ? computed
             ? 'Расчёт завершён'
@@ -276,10 +281,10 @@ export function Dashboard({
             {stages.map(([key, label], index) => (
               <div
                 key={key}
-                className={index < currentStage ? 'done' : index === currentStage ? 'current' : ''}
+                className={stageStates[index] === 'completed' ? 'done' : stageStates[index] === 'running' ? 'current' : stageStates[index]}
               >
-                <span>{index < currentStage ? <Check size={12} /> : index + 1}</span>
-                <strong>{label}</strong>
+                <span>{stageStates[index] === 'completed' ? <Check size={12} /> : stageStates[index] === 'skipped' ? '–' : stageStates[index] === 'failed' ? '!' : index + 1}</span>
+                <strong>{label}{stageStates[index] === 'skipped' && ' · пропущено'}</strong>
                 {index < stages.length - 1 && <i />}
               </div>
             ))}
@@ -306,12 +311,12 @@ export function Dashboard({
         </div>
         <div className="kpi-card">
           <div>
-            <span>{city ? 'Нагрузка в процентах' : 'В зоне риска'}</span>
+            <span>{city ? 'Прогноз трафика' : scenario === 'lte_stress' ? 'Риск в модели ×2' : 'В зоне риска'}</span>
             <CircleAlert size={17} />
           </div>
           <strong className={risk ? 'text-risk' : ''}>
-            {known ? String(risk) : '—'}
-            <small>{known ? `из ${known} с данными` : 'нет данных'}</small>
+            {city && result?.forecast.length ? formatNumber(cityTotal, 1) : known ? String(risk) : '—'}
+            <small>{city ? 'МБ по выбранным станциям' : known ? `из ${known} с данными` : 'нет данных'}</small>
           </strong>
           <p>
             {city ? 'Неизвестна ёмкость станций' : unknown > 0
@@ -352,7 +357,7 @@ export function Dashboard({
       </section>
       <div className="section-title">
         <div>
-          <h2>{task?.input?.use_llm ? 'Агенты OpenRouter' : computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
+          <h2>{task?.input?.use_llm ? 'ИИ-агенты' : computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
           <p>От данных — к проверенному решению</p>
         </div>
         <span className="quiet-badge">
@@ -360,13 +365,13 @@ export function Dashboard({
           {external ? 'Прогноз по измерениям' : real ? 'Прогноз LTE' : computed ? 'Прогноз + симуляция' : 'Runner + Reviewer'}
         </span>
       </div>
-      <AgentStatus task={task} />
+      <AgentStatus task={task} analysis={result?.analysis} retry={client.retryAgent} onRefresh={onRefresh} />
       <div className="section-title network-section-title">
         <div>
           <h2>Что происходит в сети</h2>
           <p>{scenario === 'lte_stress'
-            ? 'Схема показывает модельный спрос ×2. График показывает прогноз радиоресурсов без множителя.'
-            : 'Выберите станцию, чтобы увидеть её нагрузку и прогноз'}</p>
+            ? 'График LTE — исходный прогноз в %. На схеме до переноса каждый процентный пункт даёт 2 Мбит/с модельного спроса. После переноса показан его новый баланс.'
+            : 'Выберите станцию, чтобы увидеть измерения и прогноз'}</p>
         </div>
         <div className="segmented" aria-label="Состояние сети">
           <button
@@ -400,10 +405,12 @@ export function Dashboard({
           Получаем станции сценария…
         </p>
       )}
-      {external && result ? (
+      {external && !result ? <p role="status">Ожидаем измерения источника…</p> : external && result ? (
         <MeasuredChart result={result} city={city} selected={selection} onSelect={setSelected} />
       ) : <div className="network-grid">
         <NetworkMap
+          pending={!!task && !terminal(task.status)}
+          stress={scenario === 'lte_stress'}
           real={real}
           stations={stations}
           links={network.data.links}
@@ -439,7 +446,7 @@ export function Dashboard({
           </div>
           <p>
             {result?.provenance?.synthetic_data === false
-              ? scenario === 'lte_stress' ? 'Модельные ёмкости и связи. Переносы проверены локально.' : 'Проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
+              ? scenario === 'lte_stress' ? 'Модельные ёмкости и связи. Статусы локальной проверки указаны ниже.' : 'Проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
               : computed
               ? 'Сервер рассчитывает прогноз и симуляцию, проверяет сохранение спроса и ограничения переносов. Независимый Runner и LLM Reviewer не запускались.'
               : 'Результат проходит симулятор и Quality Gate. Проверки, замечания и изменения кода собраны в отчёте.'}

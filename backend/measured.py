@@ -3,7 +3,6 @@
 import csv
 import io
 import math
-from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -48,14 +47,25 @@ def read_city(path):
 
 def read_net(path):
     with path.open(encoding="utf-8-sig", newline="") as f:
-        for r in csv.DictReader(f):
-            h, m = map(int, r["Timestamp"].split(":"))
-            if not 0 <= h < 24 or m not in (0, 30):
-                raise ValueError("Invalid half-hour clock")
-            raw = r["PRB Usage Ratio (%)"].strip()
+        # Resolve the header once for the 2.3M rows in the verified source.
+        reader = csv.reader(f)
+        header = next(reader)
+        clock, usage, station, cell = (
+            header.index(name)
+            for name in ("Timestamp", "PRB Usage Ratio (%)", "Base Station ID", "Cell ID")
+        )
+        slots = {}
+        for row in reader:
+            stamp = row[clock]
+            if stamp not in slots:
+                h, m = map(int, stamp.split(":"))
+                if not 0 <= h < 24 or m not in (0, 30):
+                    raise ValueError("Invalid half-hour clock")
+                slots[stamp] = h * 2 + m // 30
+            raw = row[usage].strip()
             yield (
-                r["Base Station ID"] + "/" + r["Cell ID"],
-                h * 2 + m // 30,
+                row[station] + "/" + row[cell],
+                slots[stamp],
                 float(raw) if raw else math.nan,
                 (None, None),
             )
@@ -88,7 +98,8 @@ def load(path, key, mtime):
             value = math.nan
         series[station][i] = value
     ids = sorted(series)
-    y = np.array([series[s] for s in ids], dtype=float).T.copy()
+    y = np.array([series[s] for s in ids], dtype=float).T
+    del series
     meta = {
         "row_count": count,
         "missing": missing,
@@ -172,12 +183,15 @@ def evaluate(y, steps, positions):
     winner = min(
         validation, key=lambda k: validation[k]["mae_mb" if city else "mae_load_pct"]
     )
-    tests = {name: stats(test, predict(name, test)) for name in validation}
+    from backend.reviewer import reference_errors
+    predictions_test = {name: predict(name, test) for name in validation}
+    tests = {name: stats(test, pred) for name, pred in predictions_test.items()}
     # Limit visual payload only, after evaluation on all sampled series.
     indices = np.flatnonzero(np.isfinite(y[-1]))[:60]
     predictions = predict(winner, (len(y) - 1, indices))
     detail = {
         "validation": validation,
+        "reference_errors": reference_errors(target(test), predictions_test[winner]),
         "test": tests,
         "selected": winner,
         "train_pairs": len(train[0]),
@@ -335,22 +349,22 @@ class MeasuredRunner(CsvTaskRunner):
         agent = "data_engineer"
         try:
             task = TaskCreate.model_validate(self.store.get_payload(task_id))
-            self.store.update_status(task_id, TaskStatus.ANALYZING)
-            self.store.update_agent_status(task_id, agent, "running")
+            self.store.start_stage(task_id, TaskStatus.ANALYZING, data_engineer="running")
             with LOCK:
                 args = dataset(self.root, task.scenario_id)
                 load(args[0], task.scenario_id, args[1])
-                self.store.update_agent_status(task_id, agent, "completed")
                 agent = "ml_engineer"
-                self.store.update_status(task_id, TaskStatus.DEVELOPING)
-                self.store.update_agent_status(task_id, agent, "running")
-                result = deepcopy(compute(*args, task.scenario_id, task.horizon_min))
-            for k, v in result.items():
-                self.store.save_result(task_id, k, v)
-            for role in ("analyst", "ml_engineer"):
-                self.store.update_agent_status(task_id, role, "completed")
-            for role in ("runner", "reviewer"):
-                self.store.update_agent_status(task_id, role, "skipped")
+                self.store.start_stage(
+                    task_id, TaskStatus.DEVELOPING, data_engineer="completed",
+                    analyst="running", ml_engineer="running",
+                )
+                # The shared snapshot is serialized read-only. Reviewer loads its own copy.
+                result = compute(*args, task.scenario_id, task.horizon_min)
+            self.store.save_results(task_id, result)
+            from backend.reviewer import review
+
+            agent = "reviewer"
+            review(self.store, task_id, task, analyst="completed", ml_engineer="completed", runner="skipped")
             if task.use_llm and not review_task(self.store, task_id, task):
                 return
             self.store.set_warning(task_id, LIMIT)

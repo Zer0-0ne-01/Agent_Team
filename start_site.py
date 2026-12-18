@@ -52,7 +52,7 @@ def main():
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("OPENROUTER_", "OPENAI_", "AGENT_TEAM_LLM_", "GITVERSE_"))
+        if not k.startswith(("GIGACHAT_", "OPENROUTER_", "OPENAI_", "AGENT_TEAM_LLM_", "GITVERSE_"))
     }
     env["PYTHONUTF8"] = "1"
     if args.install or not PYTHON.exists():
@@ -119,9 +119,21 @@ def main():
             child = env.copy()
             if cwd == ROOT:
                 for key in (
+                    "AGENT_TEAM_LLM_PROVIDER",
+                    "GIGACHAT_CREDENTIALS",
+                    "GIGACHAT_SCOPE",
+                    "GIGACHAT_CA_BUNDLE_FILE",
+                    "GIGACHAT_MODEL",
+                    *(f"GIGACHAT_{role}_MODEL"
+                      for role in ("ANALYST", "DATA_ENGINEER", "ML_ENGINEER")),
                     "OPENROUTER_API_KEY",
                     "OPENROUTER_BASE_URL",
                     "OPENROUTER_MODEL",
+                    "OPENROUTER_FALLBACK_MODEL",
+                    "OPENROUTER_MAX_TOKENS",
+                    *(f"OPENROUTER_{role}_{option}"
+                      for role in ("ANALYST", "DATA_ENGINEER", "ML_ENGINEER")
+                      for option in ("MODEL", "FALLBACK_MODEL", "MAX_TOKENS")),
                 ):
                     if key in os.environ:
                         child[key] = os.environ[key]

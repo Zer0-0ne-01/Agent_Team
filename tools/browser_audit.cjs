@@ -2,8 +2,8 @@
 const { chromium } = require("playwright-core");
 const fs = require("node:fs"),
   assert = require("node:assert/strict");
-const site = "http://127.0.0.1:5173/";
-const out = "docs/system/";
+const site = "http://127.0.0.1:" + (process.env.AUDIT_PORT || 5173) + "/";
+const out = (process.env.AUDIT_OUTPUT || "docs/system") + "/";
 const live = process.argv.includes("--free-llm");
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 (async () => {
@@ -97,12 +97,26 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
           Object.values(r.review.evidence.checks).every(Boolean),
       );
       await p.waitForSelector(".forecast-svg");
-      await pause(1800);
+      // The backend can finish between UI polls. Wait for this exact task and its final status.
+      await p.waitForSelector(`.task-progress .task-id[title="${key}"]`);
+      await p.waitForSelector(`.task-progress .status-pill.${task.status}`);
+      const layout = () => p.locator(".network-panel .station").evaluateAll(nodes =>
+        nodes.map(node => {
+          const marker = node.querySelector(".station-ring") || node.querySelector("circle");
+          return [node.getAttribute("aria-label").split(":")[0], marker.getAttribute("cx"), marker.getAttribute("cy")];
+        }));
+      const initial = await layout();
+      assert.equal(initial.length, r.network.stations.length);
+      assert.equal(task.agent_statuses.reviewer, "completed");
+      assert.equal(task.agent_statuses.runner, id === "lte_stress" ? "completed" : "skipped");
+      assert.equal(r.review.evidence.independent, false);
+      assert.equal(await p.locator(".stage-track > .skipped").count(), id === "lte_stress" ? 0 : 1);
       if (id === "lte_stress") {
         assert.ok(r.simulation.transfers.length);
         await shot("before");
         await p.getByRole("button", { name: "После", exact: true }).click();
         await shot("after");
+        assert.deepEqual(await layout(), initial);
         for (const width of [320, 390, 768, 1440]) {
           await p.setViewportSize({ width, height: 900 });
           await pause(400);
@@ -116,6 +130,9 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
           if (width === 390) await shot("mobile");
         }
       } else if (h !== 60 || id === "city") await shot(id);
+      await p.reload({ waitUntil: "networkidle" });
+      await p.waitForSelector(".forecast-svg");
+      assert.deepEqual(await layout(), initial);
       await p.click('nav a[href$="/report"]');
       await p.getByText("Скачать JSON").waitFor();
       if (id === "lte_stress") await shot("report");
