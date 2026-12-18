@@ -1,0 +1,475 @@
+{
+  "provider": "Cloud.ru",
+  "started_at": "2026-12-18T18:23:53.767602+00:00",
+  "records": [
+    {
+      "repetition": 1,
+      "role": "Data Analyst",
+      "source": "lte_stress",
+      "budget": 512,
+      "attempts": [
+        {
+          "role": "Data Analyst",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 512,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 650,
+          "completion_tokens": 162,
+          "total_tokens": 812,
+          "finish_reason": "stop",
+          "elapsed_ms": 6922
+        }
+      ],
+      "recommendation": "Сверь хронологию наблюдаемых скачков загрузки с моментами включения модельных допущений, чтобы всплеск риска подтверждался последовательностью реальных измерений, а не полусинтетическим сценарием."
+    },
+    {
+      "repetition": 1,
+      "role": "Data Engineer",
+      "source": "netdata",
+      "budget": 512,
+      "attempts": [
+        {
+          "role": "Data Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 512,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 331,
+          "completion_tokens": 812,
+          "total_tokens": 1143,
+          "finish_reason": "stop",
+          "elapsed_ms": 7265
+        }
+      ],
+      "recommendation": "Перед обучением убедитесь в строгой хронологической сортировке временных меток и непрерывности временного ряда без разрывов, чтобы избежать искажения последовательности загрузки сети."
+    },
+    {
+      "repetition": 1,
+      "role": "ML Engineer",
+      "source": "city",
+      "budget": 512,
+      "attempts": [
+        {
+          "role": "ML Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 512,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 309,
+          "completion_tokens": 95,
+          "total_tokens": 404,
+          "finish_reason": "stop",
+          "elapsed_ms": 2250
+        }
+      ],
+      "recommendation": "На отложенном периоде сопоставьте ошибку вашей модели с базовой, сравнивая одинаковые временные срезы и пространственные сегменты города, и проверьте устойчивость превосходства по часам суток без усреднения в единый показатель."
+    },
+    {
+      "repetition": 1,
+      "role": "Data Analyst",
+      "source": "lte_stress",
+      "budget": 1024,
+      "attempts": [
+        {
+          "role": "Data Analyst",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 1024,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 10,
+          "completion_tokens": 183,
+          "total_tokens": 193,
+          "finish_reason": "stop",
+          "elapsed_ms": 8422
+        }
+      ],
+      "recommendation": "Отдели динамику реальных измерений загрузки от модельных допущений о росте спроса и кольце соседей: проверяй всплеск только по фактическому профилю LTE, не смешивая полусинтетический стресс-сценарий с наблюдаемыми значениями."
+    },
+    {
+      "repetition": 1,
+      "role": "Data Engineer",
+      "source": "netdata",
+      "budget": 1024,
+      "attempts": [
+        {
+          "role": "Data Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 1024,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 331,
+          "completion_tokens": 734,
+          "total_tokens": 1065,
+          "finish_reason": "stop",
+          "elapsed_ms": 6500
+        }
+      ],
+      "recommendation": "Перед началом обучения модели необходимо убедиться в строгой хронологической последовательности записей и проверить непрерывность сбора данных без временных разрывов."
+    },
+    {
+      "repetition": 1,
+      "role": "ML Engineer",
+      "source": "city",
+      "budget": 1024,
+      "attempts": [
+        {
+          "role": "ML Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 1024,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 309,
+          "completion_tokens": 91,
+          "total_tokens": 400,
+          "finish_reason": "stop",
+          "elapsed_ms": 1703
+        }
+      ],
+      "recommendation": "На отложенном периоде сопоставьте ошибку вашей модели с базовой, сравнивая одинаковые временные срезы и участки города, и проверьте устойчивость преимущества по часам суток без усреднения в одно число."
+    },
+    {
+      "repetition": 1,
+      "role": "Data Analyst",
+      "source": "lte_stress",
+      "budget": 2048,
+      "attempts": [
+        {
+          "role": "Data Analyst",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 2048,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 10,
+          "completion_tokens": 121,
+          "total_tokens": 131,
+          "finish_reason": "stop",
+          "elapsed_ms": 2969
+        }
+      ],
+      "recommendation": "Сверяй динамику всплесков только по реальным измерениям LTE: отделяй фактические наблюдения от модельных допущений о спросе и ёмкости, и проверяй устойчивость роста нагрузки между соседними замерами до сигнала тревоги."
+    },
+    {
+      "repetition": 1,
+      "role": "Data Engineer",
+      "source": "netdata",
+      "budget": 2048,
+      "attempts": [
+        {
+          "role": "Data Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 2048,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 331,
+          "completion_tokens": 886,
+          "total_tokens": 1217,
+          "finish_reason": "stop",
+          "elapsed_ms": 8859
+        }
+      ],
+      "recommendation": "Перед обучением необходимо убедиться в строгой хронологической сортировке и равномерности шага временных меток для выявления скрытых разрывов в последовательности измерений без их заполнения."
+    },
+    {
+      "repetition": 1,
+      "role": "ML Engineer",
+      "source": "city",
+      "budget": 2048,
+      "attempts": [
+        {
+          "role": "ML Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 2048,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 309,
+          "completion_tokens": 94,
+          "total_tokens": 403,
+          "finish_reason": "stop",
+          "elapsed_ms": 2234
+        }
+      ],
+      "recommendation": "Сравните ошибку вашей модели с базовой на одном и том же отложенном периоде по городу, используя одинаковые часы и участки сети, и зафиксируйте, на каких интервалах базовая модель проигрывает."
+    },
+    {
+      "repetition": 2,
+      "role": "Data Analyst",
+      "source": "lte_stress",
+      "budget": 512,
+      "attempts": [
+        {
+          "role": "Data Analyst",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 512,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 10,
+          "completion_tokens": 125,
+          "total_tokens": 135,
+          "finish_reason": "stop",
+          "elapsed_ms": 1969
+        }
+      ],
+      "recommendation": "Проверь, держится ли всплеск нагрузки в нескольких последовательных реальных наблюдениях LTE, а не возникает лишь в модельном росте спроса, и отдели скачки измеренного профиля от допущений симуляции."
+    },
+    {
+      "repetition": 2,
+      "role": "Data Engineer",
+      "source": "netdata",
+      "budget": 512,
+      "attempts": [
+        {
+          "role": "Data Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 512,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 331,
+          "completion_tokens": 724,
+          "total_tokens": 1055,
+          "finish_reason": "stop",
+          "elapsed_ms": 7203
+        }
+      ],
+      "recommendation": "Перед обучением убедитесь в строгой хронологической сортировке и равномерности временной сетки исходных данных, фиксируя все пропуски без их заполнения."
+    },
+    {
+      "repetition": 2,
+      "role": "ML Engineer",
+      "source": "city",
+      "budget": 512,
+      "attempts": [
+        {
+          "role": "ML Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 512,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 309,
+          "completion_tokens": 96,
+          "total_tokens": 405,
+          "finish_reason": "stop",
+          "elapsed_ms": 2109
+        }
+      ],
+      "recommendation": "Сравните ошибку вашей модели с базовой на одном и том же отложенном периоде по городу, используя одинаковые часы и пространственные срезы, и проверьте устойчивость знака разницы на нескольких непересекающихся окнах."
+    },
+    {
+      "repetition": 2,
+      "role": "Data Analyst",
+      "source": "lte_stress",
+      "budget": 1024,
+      "attempts": [
+        {
+          "role": "Data Analyst",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 1024,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 10,
+          "completion_tokens": 172,
+          "total_tokens": 182,
+          "finish_reason": "stop",
+          "elapsed_ms": 2531
+        }
+      ],
+      "recommendation": "Отдели динамику реальной загрузки секторов от модельных допущений о спросе и кольце: проверяй всплески только по фактически измеренному профилю LTE, не связывая их с гипотетическими маршрутами или пропускной способностью."
+    },
+    {
+      "repetition": 2,
+      "role": "Data Engineer",
+      "source": "netdata",
+      "budget": 1024,
+      "attempts": [
+        {
+          "role": "Data Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 1024,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 331,
+          "completion_tokens": 820,
+          "total_tokens": 1151,
+          "finish_reason": "stop",
+          "elapsed_ms": 7140
+        }
+      ],
+      "recommendation": "Перед началом обучения модели необходимо убедиться в строгой хронологической последовательности записей и проверить непрерывность сбора данных без временных разрывов."
+    },
+    {
+      "repetition": 2,
+      "role": "ML Engineer",
+      "source": "city",
+      "budget": 1024,
+      "attempts": [
+        {
+          "role": "ML Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 1024,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 309,
+          "completion_tokens": 91,
+          "total_tokens": 400,
+          "finish_reason": "stop",
+          "elapsed_ms": 1875
+        }
+      ],
+      "recommendation": "Сравните ошибку прогноза с базовой моделью на едином отложенном периоде по одинаковому набору наблюдений, фиксируя направление и величину расхождения без усреднения по часам."
+    },
+    {
+      "repetition": 2,
+      "role": "Data Analyst",
+      "source": "lte_stress",
+      "budget": 2048,
+      "attempts": [
+        {
+          "role": "Data Analyst",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 2048,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 10,
+          "completion_tokens": 115,
+          "total_tokens": 125,
+          "finish_reason": "stop",
+          "elapsed_ms": 2031
+        }
+      ],
+      "recommendation": "Проверь, ускоряется ли рост реальной загрузки по последовательным наблюдениям перед пиками, и отдели эту динамику от модельного спроса, не смешивая измеренный профиль с гипотетическими допущениями."
+    },
+    {
+      "repetition": 2,
+      "role": "Data Engineer",
+      "source": "netdata",
+      "budget": 2048,
+      "attempts": [
+        {
+          "role": "Data Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 2048,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 331,
+          "completion_tokens": 863,
+          "total_tokens": 1194,
+          "finish_reason": "stop",
+          "elapsed_ms": 7562
+        }
+      ],
+      "recommendation": "Перед обучением убедитесь в строгой хронологической непрерывности временных меток и отсутствии разрывов в последовательности измерений без внесения искусственных значений."
+    },
+    {
+      "repetition": 2,
+      "role": "ML Engineer",
+      "source": "city",
+      "budget": 2048,
+      "attempts": [
+        {
+          "role": "ML Engineer",
+          "model": "GigaChat/GigaChat-4-708B-A41",
+          "attempt": 1,
+          "fallback": false,
+          "provider": "Cloud.ru",
+          "http": 200,
+          "outcome": "validated",
+          "json": "valid",
+          "max_tokens": 2048,
+          "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+          "prompt_tokens": 309,
+          "completion_tokens": 96,
+          "total_tokens": 405,
+          "finish_reason": "stop",
+          "elapsed_ms": 1938
+        }
+      ],
+      "recommendation": "На отложенном периоде сопоставьте ошибку вашей модели с базовой, сравнивая одинаковые временные срезы и пространственные сегменты города, и проверьте устойчивость превосходства по часам суток без усреднения в одну цифру."
+    }
+  ],
+  "requests": 18
+}

@@ -1,0 +1,83 @@
+{
+  "agent_statuses": {
+    "analyst": "completed",
+    "data_engineer": "completed",
+    "ml_engineer": "completed",
+    "runner": "completed",
+    "reviewer": "skipped",
+    "llm_analyst": "completed",
+    "llm_data_engineer": "completed",
+    "llm_ml_engineer": "completed"
+  },
+  "attempts": [
+    {
+      "role": "Data Analyst",
+      "model": "GigaChat/GigaChat-4-708B-A41",
+      "attempt": 1,
+      "fallback": false,
+      "provider": "Cloud.ru",
+      "http": 200,
+      "outcome": "validated",
+      "json": "valid",
+      "max_tokens": 512,
+      "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+      "prompt_tokens": 653,
+      "completion_tokens": 138,
+      "total_tokens": 791,
+      "finish_reason": "stop",
+      "elapsed_ms": 2640
+    },
+    {
+      "role": "Data Engineer",
+      "model": "GigaChat/GigaChat-4-708B-A41",
+      "attempt": 1,
+      "fallback": false,
+      "provider": "Cloud.ru",
+      "http": 200,
+      "outcome": "validated",
+      "json": "valid",
+      "max_tokens": 512,
+      "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+      "prompt_tokens": 707,
+      "completion_tokens": 1056,
+      "total_tokens": 1763,
+      "finish_reason": "stop",
+      "elapsed_ms": 9312
+    },
+    {
+      "role": "ML Engineer",
+      "model": "GigaChat/GigaChat-4-708B-A41",
+      "attempt": 1,
+      "fallback": false,
+      "provider": "Cloud.ru",
+      "http": 200,
+      "outcome": "validated",
+      "json": "valid",
+      "max_tokens": 512,
+      "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+      "prompt_tokens": 678,
+      "completion_tokens": 133,
+      "total_tokens": 811,
+      "finish_reason": "stop",
+      "elapsed_ms": 2938
+    },
+    {
+      "role": "Data Analyst",
+      "model": "GigaChat/GigaChat-4-708B-A41",
+      "attempt": 1,
+      "fallback": false,
+      "provider": "Cloud.ru",
+      "http": 200,
+      "outcome": "validated",
+      "json": "valid",
+      "max_tokens": 512,
+      "actual_model": "GigaChat-4-708B-A41B:4.0.17.11",
+      "prompt_tokens": 13,
+      "completion_tokens": 157,
+      "total_tokens": 170,
+      "finish_reason": "stop",
+      "elapsed_ms": 2781
+    }
+  ],
+  "errors": {}
+}

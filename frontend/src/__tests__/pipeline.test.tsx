@@ -47,7 +47,7 @@ describe('computed data workflow', () => {
   it('keeps the local report and shows a failed recommendation separately', () => {
     const warning = 'ИИ-рекомендации недоступны';
     const analysis = { llm_attempts: [
-      { role: 'Data Analyst', model: 'openrouter/free', http: 429, outcome: 'HTTP 429', elapsed_ms: 320 },
+      { role: 'Data Analyst', model: 'ai-sage/GigaChat3.5-432B-A28B', http: 429, outcome: 'HTTP 429', elapsed_ms: 320 },
     ] };
     render(<FinalReport mode="live" result={{ ...result(false), analysis }}
       task={{ ...task(), status: 'completed_with_warnings', error: warning }} />);

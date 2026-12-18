@@ -18,10 +18,10 @@ ANSWER = '{"recommendation":"Проверьте временные метки."}
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch):
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
-    monkeypatch.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
-    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", router.FLINT)
+    monkeypatch.setenv("GIGACHAT_API_KEY", "test-placeholder")
+    monkeypatch.setenv("GIGACHAT_BASE_URL", "https://foundation-models.api.cloud.ru/v1")
+    monkeypatch.setenv("GIGACHAT_MODEL", router.DEFAULT_MODEL)
+    monkeypatch.setenv("GIGACHAT_FALLBACK_MODEL", "ai-sage/GigaChat3-10B-A1.8B")
     monkeypatch.setattr(router.time, "sleep", lambda seconds: None)
 
 
@@ -29,7 +29,7 @@ def envelope(content, finish="stop"):
     return httpx.Response(
         200,
         json={
-            "model": "actual:free",
+            "model": "ai-sage/GigaChat3.5:actual",
             "provider": "Example",
             "usage": {
                 "completion_tokens": 20,
@@ -88,7 +88,7 @@ def test_daily_stops_chain_and_retry_reuses_calculations(monkeypatch):
         if len(calls) == 1:
             return httpx.Response(
                 429,
-                json={"error": {"message": "Rate limit exceeded: free-models-per-day"}},
+                json={"error": {"message": "Rate limit exceeded: account daily quota"}},
             )
         return envelope(ANSWER)
 
@@ -120,7 +120,7 @@ def test_daily_stops_chain_and_retry_reuses_calculations(monkeypatch):
             "review",
         ):
             assert before[key] == after[key]
-        assert after["analysis"]["llm_attempts"][-1]["actual_model"] == "actual:free"
+        assert after["analysis"]["llm_attempts"][-1]["actual_model"] == "ai-sage/GigaChat3.5:actual"
         assert "Проверьте временные метки" in str(after)
         assert "DO_NOT_PERSIST" not in str(after)
 
@@ -133,20 +133,19 @@ def test_retry_after_and_model_override(monkeypatch):
         )
         <= 31
     )
-    monkeypatch.setenv("OPENROUTER_ANALYST_MAX_TOKENS", "2048")
-    monkeypatch.setenv("OPENROUTER_ANALYST_MODEL", router.NANO)
+    monkeypatch.setenv("GIGACHAT_ANALYST_MAX_TOKENS", "2048")
+    monkeypatch.setenv("GIGACHAT_ANALYST_MODEL", router.DEFAULT_MODEL)
     trace = []
 
     def respond(request):
         data = json.loads(request.content)
         assert data["max_tokens"] == 2048
-        if data["model"] == router.NANO:
+        if data["model"] == router.DEFAULT_MODEL:
             return httpx.Response(
-                429,
-                headers={"Retry-After": "2"},
-                json={"error": {"message": "upstream provider"}},
+                503,
+                json={"error": {"message": "Model unavailable"}},
             )
-        assert data["reasoning"]["effort"] == "low"
+        assert "reasoning" not in data
         return envelope(ANSWER)
 
     assert (
@@ -159,7 +158,7 @@ def test_retry_after_and_model_override(monkeypatch):
         )
         == "Проверьте временные метки."
     )
-    assert trace[0]["limit"] == "provider" and trace[0]["retry_after"] == 2
+    assert trace[0]["outcome"] == "HTTP 503"
     assert trace[1]["fallback"] and trace[1]["json"] == "valid"
 
 
@@ -207,9 +206,9 @@ def test_overflow_keeps_local_result(monkeypatch):
         assert result["analysis"]["llm_errors"]["analyst"] == "queue full"
 
 
-@pytest.mark.parametrize("fallback", ["", router.FLINT])
+@pytest.mark.parametrize("fallback", ["", "ai-sage/GigaChat3-10B-A1.8B"])
 def test_temporary_limit_waits_and_retries_with_bounded_attempts(monkeypatch, fallback):
-    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", fallback)
+    monkeypatch.setenv("GIGACHAT_FALLBACK_MODEL", fallback)
     waits, trace = [], []
     monkeypatch.setattr(router.time, "sleep", waits.append)
 
@@ -225,7 +224,7 @@ def test_temporary_limit_waits_and_retries_with_bounded_attempts(monkeypatch, fa
                       transport=httpx.MockTransport(reply))
     assert len(trace) == 2
     assert waits == [2]
-    assert trace[1]["fallback"] is bool(fallback)
+    assert not trace[1]["fallback"]
 
 
 def test_account_minute_limit_retries_same_route(monkeypatch):
@@ -235,7 +234,7 @@ def test_account_minute_limit_retries_same_route(monkeypatch):
     def reply(request):
         if not trace:
             return httpx.Response(429, headers={"Retry-After": "1"}, json={
-                "error": {"message": "Rate limit exceeded: free-models-per-minute",
+                "error": {"message": "Rate limit exceeded: requests-per-minute",
                           "metadata": {"provider_name": "Example"}},
             })
         return envelope(ANSWER)
@@ -243,15 +242,15 @@ def test_account_minute_limit_retries_same_route(monkeypatch):
     assert router.advise("Data Analyst", TASK, "сеть", trace=trace,
                          transport=httpx.MockTransport(reply)) == "Проверьте временные метки."
     assert trace[0]["limit"] == "minute"
-    assert trace[1]["model"] == router.NANO
+    assert trace[1]["model"] == router.DEFAULT_MODEL
     assert not trace[1]["fallback"]
     assert waits == [1]
 
 
-def test_retry_preserves_primary_flint_token_budget(monkeypatch):
-    monkeypatch.setenv("OPENROUTER_ANALYST_MODEL", router.FLINT)
-    monkeypatch.setenv("OPENROUTER_ANALYST_MAX_TOKENS", "512")
-    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", "")
+def test_retry_preserves_primary_token_budget(monkeypatch):
+    monkeypatch.setenv("GIGACHAT_ANALYST_MODEL", "ai-sage/GigaChat3-10B-A1.8B")
+    monkeypatch.setenv("GIGACHAT_ANALYST_MAX_TOKENS", "512")
+    monkeypatch.setenv("GIGACHAT_FALLBACK_MODEL", "")
     trace = []
 
     def reply(request):

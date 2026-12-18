@@ -94,9 +94,10 @@ def main(*, full=False, scenarios=None):
         return model(*args, **kwargs, transport=httpx.MockTransport(handler))
 
     settings = {
-        "OPENROUTER_API_KEY": "test-placeholder",
-        "OPENROUTER_BASE_URL": "https://openrouter.ai/api/v1",
-        "OPENROUTER_MODEL": "openrouter/free",
+        "GIGACHAT_API_KEY": "test-placeholder",
+        "GIGACHAT_BASE_URL": "https://foundation-models.api.cloud.ru/v1",
+        "GIGACHAT_MODEL": "ai-sage/GigaChat3.5-432B-A28B",
+        "GIGACHAT_FALLBACK_MODEL": "ai-sage/GigaChat3-10B-A1.8B",
     }
     total = 0
     with (

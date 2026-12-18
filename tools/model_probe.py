@@ -1,4 +1,4 @@
-"""Compare free routes against computed project tasks without storing reasoning."""
+"""Compare configured Cloud.ru GigaChat routes against computed project tasks."""
 
 import argparse
 import json
@@ -40,31 +40,30 @@ CASES = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", type=Path)
+    parser.add_argument("--models", nargs="+", default=[router.DEFAULT_MODEL])
     parser.add_argument("--repetitions", type=int, choices=range(2, 4), default=2)
-    parser.add_argument("--max-requests", type=int, default=48)
+    parser.add_argument("--max-requests", type=int, default=12)
     parser.add_argument(
-        "--output", type=Path, default=Path("artifacts/model-probe.json")
+        "--output", type=Path, default=Path("artifacts/gigachat-model-probe.json")
     )
     args = parser.parse_args()
     if not 2 <= args.max_requests <= 50:
         parser.error("--max-requests must be between 2 and 50")
     if args.env_file:
         load_dotenv(args.env_file, override=False)
-    if not os.getenv("OPENROUTER_API_KEY"):
-        parser.error("Set OPENROUTER_API_KEY or supply a local --env-file")
-    catalog = (
-        httpx.get("https://openrouter.ai/api/v1/models", timeout=20)
-        .raise_for_status()
-        .json()["data"]
-    )
-    models = (router.NANO, router.FLINT)
-    available = {
-        m["id"]
-        for m in catalog
-        if all(float(m["pricing"][k]) == 0 for k in ("prompt", "completion"))
-    }
+    if not router.api_key():
+        parser.error("Set GIGACHAT_API_KEY or supply a local --env-file")
+    models = args.models
+    if not all(router.gigachat_model(model) for model in models):
+        parser.error("Only GigaChat model IDs from Cloud.ru are supported")
+    with httpx.Client(timeout=20, trust_env=False) as catalog_client:
+        catalog = catalog_client.get(
+            router.BASE_URL + "/models",
+            headers={"Authorization": "Bearer " + router.api_key()},
+        ).raise_for_status().json()["data"]
+    available = {model["id"] for model in catalog}
     if not set(models) <= available:
-        parser.error("A configured route is absent from the free model catalog")
+        parser.error("A configured model is absent from the Cloud.ru catalog")
     contexts = []
     with TestClient(
         create_app(database_path=":memory:", execution_mode="csv")
@@ -76,7 +75,7 @@ def main():
             data = client.app.state.store.get_result(response.json()["task_id"])
             contexts.append((role, task, router.build_context(data)))
     records = []
-    report = {"started_at": datetime.now(UTC).isoformat(), "records": records}
+    report = {"provider": "Cloud.ru", "started_at": datetime.now(UTC).isoformat(), "records": records}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     used = 0
     for repetition in range(args.repetitions):
@@ -90,11 +89,11 @@ def main():
                             encoding="utf-8",
                         )
                         return
-                    prefix = "OPENROUTER_" + next(
+                    prefix = "GIGACHAT_" + next(
                         k.upper() for k, r in router.ROLES if r == role
                     )
                     settings = {
-                        "OPENROUTER_BASE_URL": "https://openrouter.ai/api/v1",
+                        "GIGACHAT_BASE_URL": "https://foundation-models.api.cloud.ru/v1",
                         prefix + "_MODEL": model,
                         prefix + "_FALLBACK_MODEL": "",
                         prefix + "_MAX_TOKENS": str(budget),
@@ -112,9 +111,9 @@ def main():
                             record["recommendation"] = router.advise(
                                 role, task, context, trace=record["attempts"]
                             )
-                        except router.DailyLimit:
+                        except router.QuotaLimit:
                             daily = True
-                            record["error"] = "daily limit"
+                            record["error"] = "quota limit"
                         except (RuntimeError, ValueError, httpx.HTTPError) as exc:
                             record["error"] = type(exc).__name__
                     used += len(record["attempts"])

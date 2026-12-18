@@ -2,8 +2,26 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { AgentStatus } from '../components/AgentStatus';
 import { NetworkMap } from '../components/NetworkMap';
+import { TaskForm } from '../components/TaskForm';
 import { demoTasks } from '../demo';
 import { networkStations, normalizeNetwork } from '../domain';
+
+it('submits the GigaChat opt-in without changing the task contract', async () => {
+  const create = vi.fn().mockResolvedValue(undefined);
+  render(<TaskForm mode="live" scenarios={[
+    { id: 'normal', name: 'Последний срез', description: 'Синтетические данные' },
+  ]} onClose={() => {}} onCreate={create} />);
+  const option = screen.getByRole('checkbox', { name: /Подключить GigaChat/ });
+  expect(screen.getByText(/Cloud.ru/)).toBeInTheDocument();
+  fireEvent.click(option);
+  fireEvent.change(screen.getByLabelText('Задача для команды'), {
+    target: { value: 'Проверь ёмкость сети' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Запустить задачу' }));
+  await waitFor(() => expect(create).toHaveBeenCalledWith({
+    prompt: 'Проверь ёмкость сети', scenario_id: 'normal', horizon_min: 15, use_llm: true,
+  }));
+});
 
 it('labels a retry of the primary model as the primary route', () => {
   render(<AgentStatus task={{
@@ -36,7 +54,7 @@ it('copies only diagnostic fields and retries one role', async () => {
             {
               role: 'Data Analyst',
               http: 429,
-              model: 'openrouter/free',
+              model: 'ai-sage/GigaChat3.5-432B-A28B',
               provider: 'Example',
               outcome: 'HTTP 429',
               reasoning: 'private',

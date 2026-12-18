@@ -136,7 +136,7 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
             </div>
             <div className="agent-content">
               <h3>{computed ? names[key] : name}</h3>
-              <p>{llm ? 'OpenRouter · рекомендации' : computed ? roles[key] : role}</p>
+              <p>{llm ? 'GigaChat · рекомендации' : computed ? roles[key] : role}</p>
               <div className={`agent-state ${status}`}>
                 <span className="small-dot" />
                 {labels[status] || status}

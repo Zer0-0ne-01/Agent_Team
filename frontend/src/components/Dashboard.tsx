@@ -352,7 +352,7 @@ export function Dashboard({
       </section>
       <div className="section-title">
         <div>
-          <h2>{task?.input?.use_llm ? 'Агенты OpenRouter' : computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
+          <h2>{task?.input?.use_llm ? 'Агенты GigaChat' : computed ? 'Этапы расчёта' : 'Команда агентов'}</h2>
           <p>От данных — к проверенному решению</p>
         </div>
         <span className="quiet-badge">
