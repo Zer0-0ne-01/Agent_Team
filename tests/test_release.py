@@ -51,7 +51,7 @@ def test_site_llm_context(monkeypatch, fail):
             raise RuntimeError("unavailable")
         return "response " + role
 
-    monkeypatch.setenv("GIGACHAT_API_KEY", "test-placeholder")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
     monkeypatch.setattr("backend.router.advise", fake)
     with TestClient(
         create_app(database_path=":memory:", execution_mode="csv")
@@ -66,11 +66,10 @@ def test_site_llm_context(monkeypatch, fail):
             ("Data Engineer", "response Data Analyst"),
         ]
         if fail:
-            assert record["status"] == "completed_with_warnings" and len(seen) == 3
-            assert seen[2] == ("ML Engineer", "response Data Analyst")
+            assert record["status"] == "completed_with_warnings" and len(seen) == 2
             assert record["agent_statuses"]["llm_data_engineer"] == "failed"
-            assert record["agent_statuses"]["llm_ml_engineer"] == "completed"
-            assert "GigaChat" in record["error"]
+            assert record["agent_statuses"]["llm_ml_engineer"] == "skipped"
+            assert "OpenRouter" in record["error"]
         else:
             assert seen[2] == ("ML Engineer", "response Data Engineer")
             assert record["agent_statuses"]["llm_ml_engineer"] == "completed"
@@ -117,12 +116,11 @@ def test_gate_veto():
 
 @pytest.mark.parametrize("failure", ["invalid", "timeout", "429", "paid"])
 def test_router_errors(failure, monkeypatch):
-    monkeypatch.setenv("GIGACHAT_BASE_URL", "https://foundation-models.api.cloud.ru/v1")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     monkeypatch.setenv(
-        "GIGACHAT_MODEL", "ai-sage/GigaChat3.5-432B-A28B" if failure != "paid" else "other"
+        "OPENROUTER_MODEL", "openrouter/free" if failure != "paid" else "other"
     )
-    monkeypatch.setenv("GIGACHAT_API_KEY", "test-placeholder")
-    monkeypatch.setenv("GIGACHAT_FALLBACK_MODEL", "ai-sage/GigaChat3-10B-A1.8B")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
     calls = []
 
     def handler(request):
@@ -135,20 +133,19 @@ def test_router_errors(failure, monkeypatch):
 
     with pytest.raises((RuntimeError, ValueError)):
         advise("Analyst", TASK, "docs", transport=httpx.MockTransport(handler))
-    assert len(calls) == {"paid": 0}.get(failure, 2)
+    assert len(calls) == {"paid": 0, "429": 1}.get(failure, 2)
 
 
 @pytest.mark.parametrize("role", ["Data Analyst", "Data Engineer", "ML Engineer"])
 @pytest.mark.parametrize(
     "failure", ["length", "invalid schema", "HTTP 503", "HTTP 429", "ReadTimeout"]
 )
-def test_gigachat_model_failover(monkeypatch, role, failure):
+def test_free_model_failover(monkeypatch, role, failure):
     import json
 
-    monkeypatch.setenv("GIGACHAT_BASE_URL", "https://foundation-models.api.cloud.ru/v1")
-    monkeypatch.setenv("GIGACHAT_MODEL", "ai-sage/GigaChat3.5-432B-A28B")
-    monkeypatch.setenv("GIGACHAT_API_KEY", "test-placeholder")
-    monkeypatch.setenv("GIGACHAT_FALLBACK_MODEL", "ai-sage/GigaChat3-10B-A1.8B")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
     models = []
     trace = []
 
@@ -163,27 +160,26 @@ def test_gigachat_model_failover(monkeypatch, role, failure):
                 200,
                 json={
                     "choices": [
-                        {"finish_reason": "length" if failure == "length" else "stop", "message": {"content": "{}"}}
+                        {"finish_reason": failure, "message": {"content": "{}"}}
                     ]
                 },
             )
-        content = [{"type": "text", "text": '{"recommendation":"Проверьте время"}'}]
+        content = [{"type": "text", "text": '{"recommendation":"Check timestamps"}'}]
         return httpx.Response(
             200, json={"choices": [{"message": {"content": content}}]}
         )
 
     assert (
         advise(role, TASK, "context", transport=httpx.MockTransport(reply), trace=trace)
-        == "Проверьте время"
+        == "Check timestamps"
     )
-    assert all(model.startswith("ai-sage/GigaChat") for model in models)
-    assert (models[0] == models[1]) == (failure == "HTTP 429")
+    assert models[0] == "openrouter/free" and models[1].endswith(":free")
     assert [item["outcome"] for item in trace] == [failure, "validated"]
     assert "test-placeholder" not in str(trace)
 
 
 def test_missing_key_preserves_local_result(monkeypatch):
-    monkeypatch.delenv("GIGACHAT_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     with TestClient(
         create_app(database_path=":memory:", execution_mode="csv")
     ) as client:
@@ -198,4 +194,4 @@ def test_missing_key_preserves_local_result(monkeypatch):
         assert "configuration" in record["error"]
         assert result["forecast"] and result["metrics"] and result["simulation"]
         assert result["analysis"]["llm_attempts"] == []
-        assert not any("GigaChat" in f for f in result["analysis"]["findings"])
+        assert not any("OpenRouter" in f for f in result["analysis"]["findings"])

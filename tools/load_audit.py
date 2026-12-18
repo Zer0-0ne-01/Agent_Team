@@ -69,7 +69,7 @@ def main():
         env = dict(
             os.environ, AGENT_TEAM_DB_PATH=str(db), AGENT_TEAM_EXECUTION_MODE="csv"
         )
-        env.pop("GIGACHAT_API_KEY", None)
+        env.pop("OPENROUTER_API_KEY", None)
         server = subprocess.Popen(
             [
                 sys.executable,

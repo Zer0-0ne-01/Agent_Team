@@ -3,15 +3,13 @@ import { Radio, ArrowUpRight } from 'lucide-react';
 import { formatNumber, riskLabels } from '../domain';
 import type { Link, StationView } from '../domain';
 interface Props {
-  pending?: boolean;
-  stress?: boolean;
   real?: boolean;
   stations: StationView[];
   links: Link[];
   selected: string;
   onSelect: (id: string) => void;
 }
-export function NetworkMap({ real, stress, pending, stations, links, selected, onSelect }: Props) {
+export function NetworkMap({ real, stations, links, selected, onSelect }: Props) {
   const pattern = useId().replace(/:/g, ''),
     chosen = stations.find((s) => s.station_id === selected);
   const xs = stations.map((s) => s.x).filter((v): v is number => v !== null),
@@ -23,9 +21,8 @@ export function NetworkMap({ real, stress, pending, stations, links, selected, o
   const columns = Math.max(1, Math.min(stations.length, 5));
   const rowCount = Math.ceil(stations.length / columns);
   const canvasHeight = (xs.length && ys.length) || rowCount <= 4 ? 330 : 120 + (rowCount - 1) * 80;
-  const sortedStations = [...stations].sort((a, b) => a.station_id.localeCompare(b.station_id, 'en'));
   const positions = new Map(
-    sortedStations.map((station, i) => [
+    stations.map((station, i) => [
       station.station_id,
       {
         x:
@@ -48,22 +45,14 @@ export function NetworkMap({ real, stress, pending, stations, links, selected, o
       <div className="panel-heading">
         <div>
           <div className="eyebrow">СОСТОЯНИЕ СТАНЦИЙ</div>
-          <h2>
-            {stress ? 'Модельное кольцо LTE' : real ? 'Секторы без геопривязки' : 'Топология сети'}
-          </h2>
+          <h2>{real ? 'Секторы без геопривязки' : 'Топология сети'}</h2>
         </div>
         <span className="quiet-badge">
           <Radio size={13} />
           {stations.length} {real ? 'секторов' : 'станций'}
         </span>
       </div>
-      {pending && stations.every((s) => s.level === 'unknown') ? (
-        <div className="empty-visual" role="status">
-          <Radio size={30} />
-          <h3>Рассчитываем нагрузку</h3>
-          <p>Цвета появятся после получения прогноза.</p>
-        </div>
-      ) : !stations.length ? (
+      {!stations.length ? (
         <div className="empty-visual">
           <Radio size={30} />
           <h3>Схема пока недоступна</h3>
@@ -148,11 +137,7 @@ export function NetworkMap({ real, stress, pending, stations, links, selected, o
                 );
               })}
             </svg>
-            {!links.length && (
-              <p className="map-no-links">
-                {real && !stress ? 'Источник не содержит топологии' : 'Связи не переданы backend'}
-              </p>
-            )}
+            {!links.length && <p className="map-no-links">Связи не переданы backend</p>}
           </div>
           <div className="map-legend">
             {(['normal', 'risk', 'overload', 'offline', 'unknown'] as const).map((level) => (

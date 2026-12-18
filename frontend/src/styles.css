@@ -921,37 +921,6 @@ select {
 .agent-state.completed {
   color: #9acfb5;
 }
-.agent-diagnostics {
-  margin-top: 10px;
-  color: #b8bfcd;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.agent-diagnostics summary {
-  cursor: pointer;
-}
-.agent-diagnostics dl {
-  border-top: 1px solid #46444b;
-  padding-top: 8px;
-}
-.agent-diagnostics dl div {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  padding-block: 2px;
-}
-.agent-diagnostics dt {
-  flex: 0 0 40%;
-}
-.agent-diagnostics dd {
-  color: #eeeef2;
-  margin: 0;
-  text-align: right;
-}
-.agent-diagnostics .text-button {
-  display: block;
-  margin-block: 8px;
-}
 .agent-state.running {
   color: #c5b4f4;
 }

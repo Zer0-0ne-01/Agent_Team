@@ -106,7 +106,7 @@ export function FinalReport({
       )}
       {Array.isArray(analysis.llm_attempts) && analysis.llm_attempts.length > 0 && (
         <details className="panel">
-          <summary>Модели · попытки и проверка ответов</summary>
+          <summary>OpenRouter · попытки и проверка ответов</summary>
           {analysis.llm_attempts.map((item, index) => {
             const attempt = object(item);
             return <p key={index} className="panel-note">
@@ -131,7 +131,7 @@ export function FinalReport({
               : 'Выводы анализа ещё не получены.'}
           </p>
           {Array.isArray(analysis.llm_attempts) && (
-            <p className="panel-note">Рекомендации моделей требуют проверки. Числа берите из локальных расчётов.</p>
+            <p className="panel-note">Рекомендации OpenRouter требуют проверки. Числа берите из локальных расчётов.</p>
           )}
           {strings(analysis.findings).length > 0 && (
             <ul className="findings">

@@ -41,7 +41,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--lte", action="store_true")
-    parser.add_argument("--env-file", type=Path, default=ROOT / ".env" if (ROOT / ".env").is_file() else None)
     parser.add_argument("--api-port", type=int, default=8000)
     parser.add_argument("--site-port", type=int, default=5173)
     args = parser.parse_args()
@@ -53,7 +52,7 @@ def main():
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("GIGACHAT_", "CLOUD_RU_", "OPENROUTER_", "OPENAI_", "AGENT_TEAM_LLM_", "GITVERSE_"))
+        if not k.startswith(("OPENROUTER_", "OPENAI_", "AGENT_TEAM_LLM_", "GITVERSE_"))
     }
     env["PYTHONUTF8"] = "1"
     if args.install or not PYTHON.exists():
@@ -107,7 +106,6 @@ def main():
                     "127.0.0.1",
                     "--port",
                     str(args.api_port),
-                    *(["--env-file", str(args.env_file.resolve())] if args.env_file else []),
                 ],
                 ROOT,
                 api + "/api/health",
@@ -121,16 +119,9 @@ def main():
             child = env.copy()
             if cwd == ROOT:
                 for key in (
-                    "GIGACHAT_API_KEY",
-                    "CLOUD_RU_FOUNDATION_MODELS_API_KEY",
-                    "GIGACHAT_BASE_URL",
-                    "GIGACHAT_MODEL",
-                    "GIGACHAT_FALLBACK_MODEL",
-                    "GIGACHAT_MAX_TOKENS",
-                    "GIGACHAT_CA_BUNDLE_FILE",
-                    *(f"GIGACHAT_{role}_{option}"
-                      for role in ("ANALYST", "DATA_ENGINEER", "ML_ENGINEER")
-                      for option in ("MODEL", "FALLBACK_MODEL", "MAX_TOKENS")),
+                    "OPENROUTER_API_KEY",
+                    "OPENROUTER_BASE_URL",
+                    "OPENROUTER_MODEL",
                 ):
                     if key in os.environ:
                         child[key] = os.environ[key]

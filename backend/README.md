@@ -136,7 +136,7 @@ available.
 
 GitVerse polling/publishing is implemented but was not verified against an
 authenticated live repository. Credentials and a repository label must be
-configured by the operator. Use python -m tools.model_probe --env-file .env for an explicit Cloud.ru GigaChat check. Configuration is documented in ../docs/GIGACHAT.md. The local verifier accepts numeric forecasts only. It cannot sandbox generated code.
+configured by the operator. Run python -m backend.smoke separately for free OpenRouter advice. The local verifier accepts numeric forecasts only. It cannot sandbox generated code.
 
 ## Tests
 

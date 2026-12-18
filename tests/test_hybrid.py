@@ -39,8 +39,9 @@ def test_replay_rejects_tampering():
     ],
 )
 def test_reject_fictitious_measurement_claim(monkeypatch, text, reason):
-    monkeypatch.setenv("GIGACHAT_API_KEY", "test-placeholder")
-    monkeypatch.setenv("GIGACHAT_MODEL", "GigaChat/GigaChat-4-708B-A41")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
 
     def reply(request):
         return httpx.Response(

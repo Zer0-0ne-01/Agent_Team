@@ -194,8 +194,8 @@ export function TaskForm({
                 onChange={(e) => setUseLLM(e.target.checked)}
               />
               <span>
-                <strong>Подключить GigaChat</strong>
-                Три агента через Cloud.ru получат до 500 символов задачи и сводку расчёта.
+                <strong>Подключить OpenRouter</strong>
+                Три бесплатных агента получат до 500 символов задачи и сводку расчёта.
               </span>
             </label>
           )}

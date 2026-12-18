@@ -1,8 +1,0 @@
-
- RUN  v5.1.2 C:/Users/terzyh/Documents/ChatGPT/Хакатон финал/frontend
-
-
- Test Files  12 passed (12)
-      Tests  74 passed (74)
-   Start at  02:21:48
-   Duration  4.79s (environment 53%, tests 21%, setup 19%, import 5%, transform 2%, worker 1%)

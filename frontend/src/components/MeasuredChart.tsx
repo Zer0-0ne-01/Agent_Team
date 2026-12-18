@@ -101,7 +101,7 @@ export function MeasuredChart({ result, selected, city, onSelect }: Props) {
         <p className="panel-note">
           {city
             ? 'Близость точек не означает доступность переноса трафика.'
-            : 'Условная сетка без географической привязки. Топология отсутствует.'}
+            : 'Условная сетка без географической привязки.'}
         </p>
       </section>
       <section className="panel forecast-panel">

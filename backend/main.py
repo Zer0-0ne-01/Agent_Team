@@ -135,14 +135,6 @@ def create_app(
     app.state.store = store
     app.state.tracker_active = active_tracker is not None
 
-    @app.middleware("http")
-    async def json_charset(request, call_next):
-        # Windows PowerShell 5.1 otherwise decodes UTF-8 JSON using a legacy code page.
-        response = await call_next(request)
-        if response.headers.get("content-type") == "application/json":
-            response.headers["content-type"] = "application/json; charset=utf-8"
-        return response
-
     @app.get("/api/health")
     def health() -> dict[str, object]:
         return {"status": "ok", "task_tracker_active": app.state.tracker_active, "execution_kind": mode}
@@ -223,7 +215,7 @@ def create_app(
         if payload.scenario_id in HORIZONS and payload.horizon_min not in HORIZONS[payload.scenario_id]:
             raise HTTPException(status_code=422,detail="Недоступный горизонт для этого источника")
         if payload.use_llm and mode != "csv":
-            raise HTTPException(status_code=503, detail="GigaChat unavailable in this configuration")
+            raise HTTPException(status_code=503, detail="OpenRouter unavailable in this configuration")
         task = store.create(payload, classify_task(payload.prompt))
         if task is None:
             raise RuntimeError("Task was not persisted")
@@ -240,22 +232,6 @@ def create_app(
             return store.get(task_id)
         except TaskNotFoundError as exc:
             raise HTTPException(status_code=404, detail="Task not found") from exc
-
-    @app.post("/api/tasks/{task_id}/agents/{agent}/retry", status_code=202)
-    def retry_agent(task_id: str, agent: str, background_tasks: BackgroundTasks) -> TaskResponse:
-        from backend.router import ROLES, review_task
-
-        task = get_task(task_id)
-        if agent not in dict(ROLES):
-            raise HTTPException(status_code=404, detail="Unknown agent")
-        if mode != "csv" or task.execution_kind != "csv" or not task.input or not task.input.use_llm:
-            raise HTTPException(status_code=409, detail="GigaChat не включён для этой задачи")
-        data = store.get_result(task_id)
-        if not all(data.get(k) for k in ("analysis", "tests", "ml", "provenance")) or not store.begin_retry(task_id):
-            raise HTTPException(status_code=409, detail="Дождитесь завершения расчёта")
-        store.update_agent_status(task_id, "llm_" + agent, "pending")
-        background_tasks.add_task(review_task,store,task_id,task.input,only=agent)
-        return store.get(task_id)
 
     @app.get("/api/tasks/{task_id}/result", response_model=TaskResultResponse)
     def get_task_result(task_id: str) -> TaskResultResponse:

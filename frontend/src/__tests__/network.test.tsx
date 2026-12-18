@@ -138,23 +138,3 @@ it('uses the calculation network snapshot instead of changed source files', asyn
   expect(await screen.findByRole('button', { name: /Станция original/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Станция changed/ })).not.toBeInTheDocument();
 });
-
-it('keeps station positions when a snapshot changes row order', () => {
-  const stations: StationView[] = ['Б', 'А', 'В'].map((station_id) => ({
-    station_id, x: null, y: null, capacity_mbps: 100,
-    load: 95, demand: 95, level: 'risk',
-  }));
-  const { container, rerender } = render(
-    <NetworkMap stations={stations} links={[]} selected="А" onSelect={() => {}} />,
-  );
-  const positions = () => Object.fromEntries(
-    [...container.querySelectorAll('.station')].map((node) => [
-      node.querySelector('.station-name')?.textContent,
-      [node.querySelector('.station-ring')?.getAttribute('cx'),
-       node.querySelector('.station-ring')?.getAttribute('cy')],
-    ]),
-  );
-  const before = positions();
-  rerender(<NetworkMap stations={[...stations].reverse()} links={[]} selected="А" onSelect={() => {}} />);
-  expect(positions()).toEqual(before);
-});

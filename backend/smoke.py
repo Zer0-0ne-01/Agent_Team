@@ -1,4 +1,4 @@
-"""Explicit opt-in smoke test using only a fixed task and Cloud.ru GigaChat."""
+"""Explicit opt-in smoke test using only a fixed task and free OpenRouter."""
 
 from pathlib import Path
 

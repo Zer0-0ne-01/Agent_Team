@@ -13,9 +13,8 @@ from backend.main import create_app
 @pytest.mark.skipif(
     not (Path("real_data") / LTE_FILE).is_file(), reason="Requires real LTE archive"
 )
-def test_real_lte_without_gigachat(monkeypatch):
-    monkeypatch.delenv("GIGACHAT_API_KEY", raising=False)
-    monkeypatch.delenv("CLOUD_RU_FOUNDATION_MODELS_API_KEY", raising=False)
+def test_real_lte_without_openrouter(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     with TestClient(
         create_app(database_path=":memory:", execution_mode="csv")
     ) as client:
