@@ -31,9 +31,14 @@ def review_task(store, task_id, task):
     context = json.dumps(
         {
             "source": source["source"],
+            "historical_measurements_are_real": source.get("synthetic_data") is False,
+            "missing_measurements": source.get("missing_measurements"),
             "time": source["observation_at"],
             "method": source["method"],
             "unit": source.get("measurement", "Mbps"),
+            "assumptions": source.get("simulation_assumption"),
+            "comparison": (data["tests"].get("simulation") or {}).get("comparison"),
+            "statistics": {k: v for k, v in analysis.get("statistics", {}).items() if k != "jumps20"},
             "metrics": data["ml"]["metrics"],
             "simulation": bool(data["tests"].get("simulation")),
         },
@@ -92,7 +97,7 @@ def advise(role, task, context, previous="", *, transport=None, trace=None):
             "task": task.prompt[:500],
             "scenario": task.scenario_id,
             "minutes": task.horizon_min,
-            "documentation": context[:900],
+            "documentation": context[:2200],
             "previous": previous[:400],
         },
         ensure_ascii=False,
@@ -115,10 +120,18 @@ def advise(role, task, context, previous="", *, transport=None, trace=None):
             {"role": "user", "content": request},
         ],
     }
-    return _request(role, base, key, payload, transport, trace)
+    stress = task.scenario_id == "lte_stress"
+    if stress:
+        payload["messages"][0]["content"] += (
+            " Historical LTE measurements are REAL. Only stress demand, capacities and links "
+            "are hypothetical. Never infer actual outages, capacities or routes. "
+            "Recommend a check specific to your role. Do not repeat previous advice. "
+            "Use no digits, percentages or quantities in the recommendation."
+        )
+    return _request(role, base, key, payload, transport, trace, stress=stress)
 
 
-def _request(role, base, key, payload, transport, trace):
+def _request(role, base, key, payload, transport, trace, *, stress=False):
     global _next_call
     primary = payload["model"]
     backup = next(name for name in _FALLBACKS if name != primary)
@@ -191,6 +204,18 @@ def _request(role, base, key, payload, transport, trace):
                 if key in advice:
                     event["outcome"] = "unsafe output"
                     break
+                if stress and re.search(
+                    r"\d|%|(?:фиктивн|синтетическ|искусственн)\w*\s+(?:данн|измерен|наблюден)",
+                    advice, re.IGNORECASE
+                ):
+                    event["outcome"] = "unsupported stress claim"
+                    continue
+                if stress and (
+                    not re.search("[а-яё]", advice, re.IGNORECASE)
+                    or re.search(r"[\u3400-\u9fff\u3040-\u30ff]", advice)
+                ):
+                    event["outcome"] = "unexpected language"
+                    continue
                 event["outcome"] = "validated"
                 return advice
             except httpx.TransportError as exc:

@@ -41,7 +41,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--lte", action="store_true")
+    parser.add_argument("--api-port", type=int, default=8000)
+    parser.add_argument("--site-port", type=int, default=5173)
     args = parser.parse_args()
+    ports = (args.api_port, args.site_port)
+    if len(set(ports)) != 2 or not all(1 <= port <= 65535 for port in ports):
+        parser.error("Choose two distinct ports in 1..65535")
+    api = f"http://127.0.0.1:{args.api_port}"
     os.chdir(ROOT)
     env = {
         k: v
@@ -81,7 +87,7 @@ def main():
         subprocess.run(
             [PYTHON, "-m", "backend.lte_data", "--download"], check=True, env=env
         )
-    for port in (8000, 5173):
+    for port in ports:
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(
@@ -99,15 +105,15 @@ def main():
                     "--host",
                     "127.0.0.1",
                     "--port",
-                    "8000",
+                    str(args.api_port),
                 ],
                 ROOT,
-                "http://127.0.0.1:8000/api/health",
+                api + "/api/health",
             ),
             (
-                ["node", vite, "--host", "127.0.0.1", "--port", "5173", "--strictPort"],
+                ["node", vite, "--host", "127.0.0.1", "--port", str(args.site_port), "--strictPort"],
                 FRONT,
-                "http://127.0.0.1:5173/",
+                f"http://127.0.0.1:{args.site_port}/",
             ),
         ]:
             child = env.copy()
@@ -121,7 +127,7 @@ def main():
                         child[key] = os.environ[key]
             else:
                 child["VITE_API_BASE_URL"] = "/api"
-                child["VITE_PROXY_TARGET"] = "http://127.0.0.1:8000"
+                child["VITE_PROXY_TARGET"] = api
                 child["VITE_DEMO_ONLY"] = "false"
             processes.append(subprocess.Popen(command, cwd=cwd, env=child))
             for _ in range(100):
@@ -131,7 +137,7 @@ def main():
                     with urlopen(url, timeout=1):
                         if cwd == ROOT:
                             with urlopen(
-                                "http://127.0.0.1:8000/openapi.json", timeout=3
+                                api + "/openapi.json", timeout=3
                             ) as response:
                                 check_task_contract(json.load(response))
                         else:

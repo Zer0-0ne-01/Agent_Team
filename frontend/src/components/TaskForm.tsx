@@ -177,6 +177,8 @@ export function TaskForm({
           <p className="form-source-note">
             {mode === 'demo'
               ? 'Demo: синтетические данные, без запуска агентов.'
+              : scenario === 'lte_stress'
+                ? 'Полусинтетическая симуляция · История LTE реальная. Ёмкость 100 Мбит/с, кольцо связей и удвоение спроса заданы для эксперимента.'
               : scenarios.find((s) => s.id === scenario)?.synthetic_data === false
                 ? 'Real Data · Реальные исторические измерения. Прогноз рассчитывается на сервере; оптимизация без топологии недоступна.'
                 : scenarios.find((s) => s.id === scenario)?.synthetic_data === true

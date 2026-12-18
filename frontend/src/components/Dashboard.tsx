@@ -136,9 +136,12 @@ export function Dashboard({
     view,
     horizon,
   );
+  const stressSource = scenario === 'lte_stress'
+    ? rows(result?.simulation?.transfers)[0]?.source_id
+    : null;
   const selection = stations.some((s) => s.station_id === selected)
     ? selected
-    : stations[0]?.station_id || '';
+    : typeof stressSource === 'string' ? stressSource : stations[0]?.station_id || '';
   const risk = stations.filter((s) => ['risk', 'overload'].includes(s.level)).length,
     offline = stations.filter((s) => s.level === 'offline').length,
     known = stations.filter((s) => s.load !== null).length,
@@ -361,7 +364,9 @@ export function Dashboard({
       <div className="section-title network-section-title">
         <div>
           <h2>Что происходит в сети</h2>
-          <p>Выберите станцию, чтобы увидеть её нагрузку и прогноз</p>
+          <p>{scenario === 'lte_stress'
+            ? 'Схема показывает модельный спрос ×2. График показывает прогноз радиоресурсов без множителя.'
+            : 'Выберите станцию, чтобы увидеть её нагрузку и прогноз'}</p>
         </div>
         <div className="segmented" aria-label="Состояние сети">
           <button
@@ -369,7 +374,7 @@ export function Dashboard({
             aria-pressed={view === 'before'}
             onClick={() => setView('before')}
           >
-            {real ? 'Прогноз' : 'До оптимизации'}
+            {real && scenario !== 'lte_stress' ? 'Прогноз' : 'До оптимизации'}
           </button>
           <button
             className={view === 'after' ? 'active' : ''}
@@ -434,7 +439,7 @@ export function Dashboard({
           </div>
           <p>
             {result?.provenance?.synthetic_data === false
-              ? 'Проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
+              ? scenario === 'lte_stress' ? 'Модельные ёмкости и связи. Переносы проверены локально.' : 'Проверка измерений и прогноза. Без ёмкостей и топологии перераспределение недоступно.'
               : computed
               ? 'Сервер рассчитывает прогноз и симуляцию, проверяет сохранение спроса и ограничения переносов. Независимый Runner и LLM Reviewer не запускались.'
               : 'Результат проходит симулятор и Quality Gate. Проверки, замечания и изменения кода собраны в отчёте.'}
