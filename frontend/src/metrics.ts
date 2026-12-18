@@ -8,6 +8,8 @@ const labels: Record<string, string> = {
   precision: 'Precision перегрузок',
   overload_recall: 'Recall перегрузок',
   overload_precision: 'Precision перегрузок',
+  mae_mb: 'MAE объёма, МБ',
+  rmse_mb: 'RMSE объёма, МБ',
   mae_load_pct: 'MAE нагрузки, п.п.',
   rmse_load_pct: 'RMSE нагрузки, п.п.',
   actual_high: 'Измерения выше 85%',

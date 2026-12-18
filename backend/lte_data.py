@@ -214,6 +214,8 @@ class LteTaskRunner(CsvTaskRunner):
 
                 predictions, metrics, evaluation = train(history, task.horizon_min)
                 analysis = self.store.get_result(task_id)["analysis"]
+                onset = evaluation["onset"]["test"]
+                analysis["findings"].append(f"Тест новых превышений 85%: {onset['hits']} из {onset['events']}, сигналов {onset['alerts']}.")
                 alerts = evaluation["early_warning_ids"]
                 analysis["findings"].append("Раннее предупреждение по росту нагрузки: " + (", ".join(alerts) or "нет сигналов"))
                 analysis["risks"].append("Сигнал тренда экспериментальный. Порог 85% относится к радиоресурсам.")

@@ -50,13 +50,17 @@ export interface Forecast {
   horizon_min: number;
   predicted_demand_mbps: number | null;
   predicted_load_pct: number | null;
+  predicted_volume_mb?: number | null;
+  day_offset?: number;
   risk?: boolean;
   model_version?: string;
 }
 export interface HistoryPoint {
   station_id: string;
   timestamp: string;
-  load_pct: number;
+  load_pct: number | null;
+  volume_mb?: number | null;
+  slot?: number;
 }
 export type Data = Record<string, unknown>;
 export interface TaskResult {
@@ -194,12 +198,16 @@ export function networkStations(
 }
 export function normalizeResult(value: unknown): TaskResult {
   const data = object(value);
+  const source = object(data.provenance).source;
+  const city = source === 'traceset.zip';
+  const validTime = (s: string) => source === 'Performance_4G_Weekday.csv'
+    ? /^(?:[01]\d|2[0-3]):(?:00|30)$/.test(s) : Number.isFinite(Date.parse(s));
   const forecast = rows(data.forecast)
     .filter(
       (f) =>
         typeof f.station_id === 'string' &&
         typeof f.forecast_at === 'string' &&
-        Number.isFinite(Date.parse(f.forecast_at)) &&
+        validTime(f.forecast_at) &&
         [15, 30, 60].includes(numberValue(f.horizon_min) ?? 0),
     )
     .map((f) => ({
@@ -208,6 +216,8 @@ export function normalizeResult(value: unknown): TaskResult {
       horizon_min: Number(f.horizon_min),
       predicted_demand_mbps: numberValue(f.predicted_demand_mbps),
       predicted_load_pct: numberValue(f.predicted_load_pct),
+      ...(city ? { predicted_volume_mb: numberValue(f.predicted_volume_mb) } : {}),
+      ...(f.day_offset === 1 ? { day_offset: 1 } : {}),
       risk: typeof f.risk === 'boolean' ? f.risk : undefined,
       model_version: typeof f.model_version === 'string' ? f.model_version : undefined,
     }));
@@ -218,14 +228,16 @@ export function normalizeResult(value: unknown): TaskResult {
             typeof point.station_id === 'string' &&
             point.station_id.trim() !== '' &&
             typeof point.timestamp === 'string' &&
-            Number.isFinite(Date.parse(point.timestamp)) &&
-            numberValue(point.load_pct) !== null &&
-            numberValue(point.load_pct)! >= 0,
+            validTime(point.timestamp) &&
+            numberValue(city ? point.volume_mb : point.load_pct) !== null &&
+            numberValue(city ? point.volume_mb : point.load_pct)! >= 0,
         )
         .map((point) => ({
           station_id: String(point.station_id),
           timestamp: String(point.timestamp),
-          load_pct: numberValue(point.load_pct)!,
+          load_pct: numberValue(point.load_pct),
+          ...(city ? { volume_mb: numberValue(point.volume_mb) } : {}),
+          ...(typeof point.slot === 'number' ? { slot: point.slot } : {}),
         }))
     : undefined;
   return {
