@@ -10,6 +10,7 @@ interface Props {
 }
 
 export function MeasuredChart({ result, selected, city, onSelect }: Props) {
+  const peak = Math.max(0.01, ...result.forecast.map(p => p.predicted_volume_mb ?? 0));
   const gradient = useId();
   const stations = result.network?.stations || [];
   const forecast = result.forecast.find((p) => p.station_id === selected);
@@ -52,8 +53,8 @@ export function MeasuredChart({ result, selected, city, onSelect }: Props) {
         </div>
         <p className="panel-note">
           {city
-            ? 'Данные topology.csv. Линии переключений отсутствуют.'
-            : 'Ячейки 4G · порог 85%. Выберите ячейку.'}
+            ? 'Данные topology.csv. Линии переключений отсутствуют. Чем ярче точка, тем больше прогноз трафика в МБ.'
+            : 'Условная сетка без геопривязки и связей. Порог риска выше 85%.'}
         </p>
         <svg
           viewBox="0 0 640 360"
@@ -67,6 +68,7 @@ export function MeasuredChart({ result, selected, city, onSelect }: Props) {
             const py = city ? 340 - 320 * position(s.y!, 'y') : 30 + Math.floor(i / 10) * 60;
             return (
               <g
+                className={`station ${f?.risk ? 'risk' : 'normal'} ${active ? 'selected' : ''}`}
                 key={s.station_id}
                 tabIndex={0}
                 role="button"
@@ -85,7 +87,8 @@ export function MeasuredChart({ result, selected, city, onSelect }: Props) {
                   cx={px}
                   cy={py}
                   r={city ? 7 : 23}
-                  fill={active ? '#bc9cff' : f?.risk ? '#ff9256' : '#48d5d0'}
+                  fill="var(--station-color)"
+                  fillOpacity={city ? 0.25 + 0.75 * Math.sqrt((f?.predicted_volume_mb ?? 0) / peak) : 1}
                   stroke={active ? 'white' : '#16171b'}
                   strokeWidth={2}
                 />

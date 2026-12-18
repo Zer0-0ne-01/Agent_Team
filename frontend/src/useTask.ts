@@ -52,8 +52,7 @@ export function useTask(client: TaskClient, id: string | null, interval = 2500) 
         failures = 0;
         setSnapshot((previous) => {
           const old = previous.scope === scope ? previous.result : null;
-          const current =
-            old && !terminal(task.status)
+          const current = old
               ? {
                   ...result,
                   network: result.network?.stations.length ? result.network : old.network,

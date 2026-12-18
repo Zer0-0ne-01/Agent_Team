@@ -73,6 +73,7 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
       {agents.map(({ key, name, role, color, Icon }, i) => {
         const status = task?.agent_statuses[llm ? `llm_${key}` : key] || 'pending';
         const attempts = rows(analysis?.llm_attempts).filter((a) => a.role === name);
+        const diagnostic = object(object(analysis?.llm_diagnostics)[key]);
         const problem = object(analysis?.llm_errors)[key];
         const lines = attempts.map((a) =>
           [
@@ -91,7 +92,7 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
             ['Результат', a.outcome],
             ['Лимит', a.limit],
             ['Retry-After, с', a.retry_after],
-            ['Маршрут', a.fallback || a.attempt === 2 ? 'Резервный' : 'Основной'],
+            ['Маршрут', a.fallback ? 'Резервный' : a.attempt === 2 ? 'Повтор' : 'Основной'],
           ].map(([k, v]) => [String(k), String(v ?? '—')]),
         );
         async function copy() {
@@ -135,7 +136,7 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
             </div>
             <div className="agent-content">
               <h3>{computed ? names[key] : name}</h3>
-              <p>{llm ? 'OpenRouter · рекомендации' : computed ? roles[key] : role}</p>
+              <p>{llm ? String(diagnostic.provider ?? "ИИ") + " · рекомендации" : computed ? roles[key] : role}</p>
               <div className={`agent-state ${status}`}>
                 <span className="small-dot" />
                 {labels[status] || status}
@@ -143,6 +144,7 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
               {llm && (
                 <details className="agent-diagnostics">
                   <summary>Диагностика · вызовы ({attempts.length})</summary>
+                  {diagnostic.model != null && <p>{String(diagnostic.model)} · {String(diagnostic.attempts)} попыток · {String(diagnostic.elapsed_ms)} мс</p>}
                   {typeof problem === 'string' && <p>Причина · {problem}</p>}
                   {!lines.length && <p>Нет записанных вызовов</p>}
                   {lines.map((entries, index) => (

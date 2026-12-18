@@ -84,10 +84,6 @@ export function NetworkMap({ real, stress, pending, stations, links, selected, o
                 </pattern>
               </defs>
               <rect width="780" height={canvasHeight} fill={`url(#${pattern})`} />
-              <path
-                className="map-district"
-                d="M0 190 135 160 295 180 410 75 550 95 780 10M110 330 230 215 210 0M440 330 510 210 710 190 780 220"
-              />
               {links.map((link, index) => {
                 const a = positions.get(link.source_id),
                   b = positions.get(link.target_id);

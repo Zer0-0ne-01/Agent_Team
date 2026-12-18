@@ -153,7 +153,9 @@ def train(points, minutes, *, september=False):
         ]
         method = min(eligible, key=lambda name: candidates[name]["mae_load_pct"])
         validation = candidates[method]
-        test = metrics(targets(test_idx), predict(method, test_idx))
+        from backend.reviewer import reference_errors
+        test_prediction = predict(method, test_idx)
+        test = metrics(targets(test_idx), test_prediction)
         baseline = metrics(targets(test_idx), y[test_idx])
         cols = np.flatnonzero(np.isfinite(y[-1]))
         last = (len(clock) - 1, cols)
@@ -182,6 +184,7 @@ def train(points, minutes, *, september=False):
         "validation": validation,
         "validation_candidates": candidates,
         "validation_baseline": reference,
+        "reference_errors": reference_errors(targets(test_idx), test_prediction),
         "test": test,
         "test_baseline": baseline,
         "selected": method,

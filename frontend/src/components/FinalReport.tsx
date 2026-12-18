@@ -6,6 +6,10 @@ import { object, strings, taskHref, statusLabel, sourceLabel } from '../domain';
 import type { Mode, Task, TaskResult } from '../domain';
 import { formatMetric, metricLabel } from '../metrics';
 const checkLabels: Record<string, string> = {
+  review_source: 'Состав и значения исходного среза',
+  review_forecast: 'Горизонт, единицы и порог прогноза',
+  review_metrics: 'Повторный расчёт MAE и RMSE',
+  review_constraints: 'Допустимость перераспределения',
   demand_conservation: 'Сохранение суммарного спроса',
   capacity_limits: 'Ограничения ёмкости и связей',
   unavailable_stations: 'Исключение недоступных станций',
@@ -106,7 +110,7 @@ export function FinalReport({
       )}
       {Array.isArray(analysis.llm_attempts) && analysis.llm_attempts.length > 0 && (
         <details className="panel">
-          <summary>OpenRouter · попытки и проверка ответов</summary>
+          <summary>ИИ · попытки и проверка ответов</summary>
           {analysis.llm_attempts.map((item, index) => {
             const attempt = object(item);
             return <p key={index} className="panel-note">
@@ -131,7 +135,7 @@ export function FinalReport({
               : 'Выводы анализа ещё не получены.'}
           </p>
           {Array.isArray(analysis.llm_attempts) && (
-            <p className="panel-note">Рекомендации OpenRouter требуют проверки. Числа берите из локальных расчётов.</p>
+            <p className="panel-note">Рекомендации ИИ требуют проверки. Числа берите из локальных расчётов.</p>
           )}
           {strings(analysis.findings).length > 0 && (
             <ul className="findings">
@@ -143,6 +147,7 @@ export function FinalReport({
               ))}
             </ul>
           )}
+          {strings(analysis.risks).length > 0 && <h3>Ограничения и предупреждения</h3>}
           {strings(analysis.risks).map((risk, index) => (
             <p key={index} className="report-limitation">
               <CircleAlert size={15} />

@@ -263,7 +263,7 @@ class LteTaskRunner(CsvTaskRunner):
                 task_id, "ml", {"forecast": forecast, "metrics": metrics}
             )
             self.store.update_agent_status(task_id, agent, "completed")
-            self.store.update_status(task_id, TaskStatus.REVIEWING)
+            self.store.update_status(task_id, TaskStatus.TESTING)
             checks = {
                 "observed_values": all(
                     0 <= point["load_pct"] <= 100 for point in points
@@ -279,7 +279,8 @@ class LteTaskRunner(CsvTaskRunner):
                 checks["evaluation"] = evaluation["start"] < evaluation["validation_start"] < evaluation["test_start"] < evaluation["end"] == anchor and metrics["sample_count"] > 0
             simulation = None
             if stress and all(checks.values()):
-                self.store.update_agent_status(task_id, "runner", "running")
+                agent = "runner"
+                self.store.update_agent_status(task_id, agent, "running")
                 simulation = hybrid.run(network, forecast)
                 checks["transfer_replay"] = True
             if not all(checks.values()):
@@ -301,7 +302,12 @@ class LteTaskRunner(CsvTaskRunner):
                 },
             )
             self.store.update_agent_status(task_id, "runner", "completed" if stress else "skipped")
-            self.store.update_agent_status(task_id, "reviewer", "skipped")
+            if provenance["verified_source"]:
+                from backend.reviewer import review
+                agent = "reviewer"
+                review(self.store, task_id, task)
+            else:
+                self.store.update_agent_status(task_id, "reviewer", "skipped")
             if task.use_llm:
                 from backend.router import review_task
                 if not review_task(self.store, task_id, task):

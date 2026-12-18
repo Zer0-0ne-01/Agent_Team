@@ -27,6 +27,18 @@ function client(getTask: TaskClient['getTask']): TaskClient {
 }
 
 describe('task polling', () => {
+  it('keeps the same network at completion and clears it for a different task', async () => {
+    const network = { stations: [{ station_id: 'A', x: null, y: null, capacity_mbps: null }], links: [] };
+    let count = 0;
+    const api = client(async id => task(id, ++count === 1 ? 'reviewing' : 'completed'));
+    api.getResult = async () => count === 1 ? { ...result, network } : result;
+    const state = renderHook((id) => useTask(api, id, 25), { initialProps: 'A' });
+    await waitFor(() => expect(state.result.current.task?.status).toBe('completed'));
+    expect(state.result.current.result?.network).toEqual(network);
+    state.rerender('B');
+    await waitFor(() => expect(state.result.current.task?.task_id).toBe('B'));
+    expect(state.result.current.result?.network).toBeUndefined();
+  });
   it('retains a calculated map while the same task is reviewing a single role', async () => {
     const api = client(async () => task('A', 'reviewing'));
     const network = {

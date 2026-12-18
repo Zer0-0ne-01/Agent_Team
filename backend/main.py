@@ -218,12 +218,16 @@ def create_app(
     def create_task(
         payload: TaskCreate, background_tasks: BackgroundTasks
     ) -> TaskResponse:
+        from backend.router import unsafe
+
+        if unsafe(payload.prompt):
+            raise HTTPException(status_code=422, detail="Удалите ключ доступа из текста задачи")
         if payload.scenario_id not in {scenario.id for scenario in list_scenarios()}:
             raise HTTPException(status_code=422, detail="Unknown scenario_id")
         if payload.scenario_id in HORIZONS and payload.horizon_min not in HORIZONS[payload.scenario_id]:
             raise HTTPException(status_code=422,detail="Недоступный горизонт для этого источника")
         if payload.use_llm and mode != "csv":
-            raise HTTPException(status_code=503, detail="OpenRouter unavailable in this configuration")
+            raise HTTPException(status_code=503, detail="LLM unavailable in this configuration")
         task = store.create(payload, classify_task(payload.prompt))
         if task is None:
             raise RuntimeError("Task was not persisted")
@@ -243,14 +247,20 @@ def create_app(
 
     @app.post("/api/tasks/{task_id}/agents/{agent}/retry", status_code=202)
     def retry_agent(task_id: str, agent: str, background_tasks: BackgroundTasks) -> TaskResponse:
-        from backend.router import ROLES, review_task
+        from backend.router import ROLES, provider, review_task
 
         task = get_task(task_id)
         if agent not in dict(ROLES):
             raise HTTPException(status_code=404, detail="Unknown agent")
         if mode != "csv" or task.execution_kind != "csv" or not task.input or not task.input.use_llm:
-            raise HTTPException(status_code=409, detail="OpenRouter не включён для этой задачи")
+            raise HTTPException(status_code=409, detail="ИИ не включён для этой задачи")
         data = store.get_result(task_id)
+        analysis = data.get("analysis") or {}
+        providers = {info["provider"] for info in analysis.get("llm_diagnostics", {}).values()}
+        if not providers and "llm_attempts" in analysis:
+            providers.add("OpenRouter")  # historical tasks predate provider selection
+        if providers and providers != {provider()}:
+            raise HTTPException(status_code=409, detail="Провайдер изменился. Создайте новую задачу.")
         if not all(data.get(k) for k in ("analysis", "tests", "ml", "provenance")) or not store.begin_retry(task_id):
             raise HTTPException(status_code=409, detail="Дождитесь завершения расчёта")
         store.update_agent_status(task_id, "llm_" + agent, "pending")

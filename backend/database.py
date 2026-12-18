@@ -140,6 +140,16 @@ class TaskStore:
             raise TaskNotFoundError(task_id)
         return row["external_issue_id"]
 
+    def start_stage(self, task_id: str, status: TaskStatus, **agents: str) -> None:
+        """Update task and agent states together to avoid inconsistent polling snapshots."""
+        if not set(agents.values()) <= {"pending", "running", "completed", "failed", "skipped"}:
+            raise ValueError("Invalid agent status")
+        self._update(
+            task_id,
+            "status = ?, agent_statuses_json = json_patch(agent_statuses_json, ?)",
+            (status.value, json.dumps(agents)),
+        )
+
     def update_status(self, task_id: str, status: TaskStatus) -> None:
         self._update(task_id, "status = ?", (status.value,))
 
@@ -196,6 +206,10 @@ class TaskStore:
         self._update(task_id, "iteration = ?", (iteration,))
 
     def save_result(self, task_id: str, key: str, value: dict | list) -> None:
+        self.save_results(task_id, {key: value})
+
+    def save_results(self, task_id: str, values: dict) -> None:
+        """Publish a coherent snapshot in a single SQLite transaction."""
         with self._connection() as connection:
             row = connection.execute(
                 "SELECT result_json FROM tasks WHERE task_id = ?", (task_id,)
@@ -203,7 +217,7 @@ class TaskStore:
             if row is None:
                 raise TaskNotFoundError(task_id)
             result = json.loads(row["result_json"])
-            result[key] = value
+            result.update(values)
             connection.execute(
                 "UPDATE tasks SET result_json = ?, updated_at = ? WHERE task_id = ?",
                 (
