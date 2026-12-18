@@ -1,5 +1,6 @@
 """Run with python -m tools.agent_matrix after installing all three datasets."""
 
+import argparse
 import json
 import logging
 import os
@@ -46,7 +47,7 @@ PROMPTS = (
 )
 
 
-def main():
+def main(*, full=False):
     logging.getLogger("backend.router").setLevel(logging.ERROR)
     model = router.advise
     calls = 0
@@ -101,6 +102,7 @@ def main():
     with (
         patch.dict(os.environ, settings, clear=False),
         patch.object(router, "advise", controlled),
+        patch.object(router.time, "sleep"),
     ):
         app = create_app(database_path=":memory:", execution_mode="csv")
         with TestClient(app) as client:
@@ -128,26 +130,35 @@ def main():
                         result["tests"]["evidence"]["checks"].values()
                     )
                     for i, prompt in enumerate(PROMPTS):
-                        store.save_result(key, "analysis", result["analysis"])
                         payload = TaskCreate(
                             prompt=prompt,
                             scenario_id=scenario,
                             horizon_min=h,
                             use_llm=True,
                         )
-                        assert router.review_task(store, key, payload) == (i % 3 == 2)
+                        if full:
+                            posted = client.post("/api/tasks", json=payload.model_dump())
+                            assert posted.status_code == 202
+                            key = posted.json()["task_id"]
+                            assert store.get_payload(key)["prompt"] == prompt
+                            assert bool(store.get_result(key)["analysis"].get("llm_errors")) == (i % 3 != 2)
+                        else:
+                            store.save_result(key, "analysis", result["analysis"])
+                            assert router.review_task(store, key, payload) == (i % 3 == 2)
                         assert (
                             store.get(key).agent_statuses["llm_ml_engineer"]
                             == "completed"
                         )
+                        end = store.get_result(key)
+                        for name in ("network", "ml", "tests"):
+                            assert result[name] == end[name]
                         total += 1
-                    end = store.get_result(key)
-                    for name in ("network", "ml", "tests"):
-                        assert result[name] == end[name]
                     print(scenario, h, total, flush=True)
     print("Controlled calls", calls)
     assert len(set(PROMPTS)) == 30 and total == 720
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--full", action="store_true", help="Create a task for every prompt")
+    main(full=parser.parse_args().full)

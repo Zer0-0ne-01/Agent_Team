@@ -46,17 +46,23 @@ export function useTask(client: TaskClient, id: string | null, interval = 2500) 
       try {
         const task = await client.getTask(id!, controller.signal);
         if (!active) return;
-        setSnapshot((previous) => ({ ...previous, scope, task, loading: false }));
         const result = await client.getResult(id!, controller.signal);
         if (!active) return;
         failures = 0;
         setSnapshot((previous) => {
           const old = previous.scope === scope ? previous.result : null;
+          const network = result.network?.stations.length ? result.network : old?.network;
+          const ids = new Set(network?.stations.map((station) => station.station_id));
+          const retainedLinks = old?.network?.links.filter(
+            (link) => ids.has(link.source_id) && ids.has(link.target_id),
+          );
           const current =
             old && !terminal(task.status)
               ? {
                   ...result,
-                  network: result.network?.stations.length ? result.network : old.network,
+                  network: network && !network.links.length && retainedLinks?.length
+                    ? { ...network, links: retainedLinks }
+                    : network,
                   simulation: result.simulation || old.simulation,
                   forecast: result.forecast.length ? result.forecast : old.forecast,
                   history: result.history?.length ? result.history : old.history,

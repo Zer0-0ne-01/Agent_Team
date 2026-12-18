@@ -91,7 +91,8 @@ export function AgentStatus({ task, analysis, retry, onRefresh }: Props) {
             ['Результат', a.outcome],
             ['Лимит', a.limit],
             ['Retry-After, с', a.retry_after],
-            ['Маршрут', a.fallback || a.attempt === 2 ? 'Резервный' : 'Основной'],
+            ['Попытка', a.attempt],
+            ['Маршрут', a.fallback ? 'Резервный' : 'Основной'],
           ].map(([k, v]) => [String(k), String(v ?? '—')]),
         );
         async function copy() {

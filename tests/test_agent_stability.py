@@ -22,6 +22,7 @@ def settings(monkeypatch):
     monkeypatch.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
     monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", router.FLINT)
+    monkeypatch.setattr(router.time, "sleep", lambda seconds: None)
 
 
 def envelope(content, finish="stop"):
@@ -204,3 +205,60 @@ def test_overflow_keeps_local_result(monkeypatch):
         result = c.get(path + "/result").json()
         assert result["forecast"] and result["simulation"]
         assert result["analysis"]["llm_errors"]["analyst"] == "queue full"
+
+
+@pytest.mark.parametrize("fallback", ["", router.FLINT])
+def test_temporary_limit_waits_and_retries_with_bounded_attempts(monkeypatch, fallback):
+    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", fallback)
+    waits, trace = [], []
+    monkeypatch.setattr(router.time, "sleep", waits.append)
+
+    def reply(request):
+        return httpx.Response(
+            429,
+            headers={"Retry-After": "2"},
+            json={"error": {"message": "upstream provider rate limited"}},
+        )
+
+    with pytest.raises(RuntimeError):
+        router.advise("Data Analyst", TASK, "сеть", trace=trace,
+                      transport=httpx.MockTransport(reply))
+    assert len(trace) == 2
+    assert waits == [2]
+    assert trace[1]["fallback"] is bool(fallback)
+
+
+def test_account_minute_limit_retries_same_route(monkeypatch):
+    waits, trace = [], []
+    monkeypatch.setattr(router.time, "sleep", waits.append)
+
+    def reply(request):
+        if not trace:
+            return httpx.Response(429, headers={"Retry-After": "1"}, json={
+                "error": {"message": "Rate limit exceeded: free-models-per-minute",
+                          "metadata": {"provider_name": "Example"}},
+            })
+        return envelope(ANSWER)
+
+    assert router.advise("Data Analyst", TASK, "сеть", trace=trace,
+                         transport=httpx.MockTransport(reply)) == "Проверьте временные метки."
+    assert trace[0]["limit"] == "minute"
+    assert trace[1]["model"] == router.NANO
+    assert not trace[1]["fallback"]
+    assert waits == [1]
+
+
+def test_retry_preserves_primary_flint_token_budget(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_ANALYST_MODEL", router.FLINT)
+    monkeypatch.setenv("OPENROUTER_ANALYST_MAX_TOKENS", "512")
+    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", "")
+    trace = []
+
+    def reply(request):
+        if not trace:
+            raise httpx.ReadTimeout("temporary failure")
+        return envelope(ANSWER)
+
+    assert router.advise("Data Analyst", TASK, "сеть", trace=trace,
+                         transport=httpx.MockTransport(reply)) == "Проверьте временные метки."
+    assert [event["max_tokens"] for event in trace] == [512, 512]

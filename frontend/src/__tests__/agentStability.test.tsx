@@ -5,6 +5,17 @@ import { NetworkMap } from '../components/NetworkMap';
 import { demoTasks } from '../demo';
 import { networkStations, normalizeNetwork } from '../domain';
 
+it('labels a retry of the primary model as the primary route', () => {
+  render(<AgentStatus task={{
+    ...demoTasks[0],
+    input: { prompt: 'Проверь сеть', scenario_id: 'normal', horizon_min: 15, use_llm: true },
+  }} analysis={{ llm_attempts: [{
+    role: 'Data Analyst', model: 'example/model:free', attempt: 2, fallback: false,
+  }] }} />);
+  expect(screen.getByText('Основной')).toBeInTheDocument();
+  expect(screen.queryByText('Резервный')).not.toBeInTheDocument();
+});
+
 it('copies only diagnostic fields and retries one role', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   const prior = Object.getOwnPropertyDescriptor(navigator, 'clipboard');

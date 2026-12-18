@@ -267,14 +267,14 @@ def _limit(response):
         )
     ):
         return "daily"
+    if "per minute" in message or "per-minute" in message:
+        return "minute"
     if (
         (isinstance(meta, dict) and meta.get("provider_name"))
         or "upstream" in message
         or "provider" in message
     ):
         return "provider"
-    if "per minute" in message or "per-minute" in message:
-        return "minute"
     return "unknown"
 
 
@@ -300,14 +300,17 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
         if not free(backup) or key in backup:
             raise ValueError("Invalid fallback")
         models.append(backup)
+    retry_delay = 0
     with httpx.Client(
         timeout=httpx.Timeout(40, connect=8), transport=transport, trust_env=False
     ) as client:
         for attempt, model in enumerate(models, 1):
+            if retry_delay:
+                time.sleep(retry_delay)
             options = {**payload, "model": model}
             if model == FLINT:
                 options["reasoning"] = {"effort": "low", "exclude": True}
-                if attempt > 1:
+                if model != primary:
                     options["max_tokens"] = max(1024, payload["max_tokens"])
             if transport is None:
                 if time.time() < _daily_until:
@@ -322,7 +325,7 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
                 "role": role,
                 "model": model,
                 "attempt": attempt,
-                "fallback": attempt > 1,
+                "fallback": model != primary,
                 "http": None,
                 "outcome": "transport",
                 "json": "not_checked",
@@ -384,8 +387,15 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
                             _next_call = max(_next_call, time.monotonic() + delay)
                         if (delay is None and kind != "provider") or (delay or 0) > 10:
                             break
+                        retry_delay = max(1, delay or 0)
+                        if kind == "minute":
+                            models[-1] = primary
                     elif status not in (400, 404, 408, 422, 500, 502, 503, 504):
                         break
+                    else:
+                        retry_delay = 1
+                    if attempt == 1 and len(models) == 1 and status not in (400, 404, 422):
+                        models.append(primary)
                     continue
                 event["outcome"] = "invalid envelope"
                 if not isinstance(body, dict):
@@ -465,6 +475,9 @@ def _request(role, base, key, payload, transport, trace, *, stress=False):
                 return advice
             except httpx.TransportError as exc:
                 event["outcome"] = type(exc).__name__
+                retry_delay = 1
+                if attempt == 1 and len(models) == 1:
+                    models.append(primary)
             except ValidationError as exc:
                 if exc.errors(include_input=False)[0]["type"] != "json_invalid":
                     event["outcome"] = event["json"] = "invalid schema"

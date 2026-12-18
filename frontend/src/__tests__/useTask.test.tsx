@@ -27,6 +27,34 @@ function client(getTask: TaskClient['getTask']): TaskClient {
 }
 
 describe('task polling', () => {
+  it('publishes a terminal task together with its result', async () => {
+    let release!: (value: TaskResult) => void;
+    const api = client(async () => task('A', 'completed'));
+    api.getResult = async () => new Promise((resolve) => { release = resolve; });
+    const { result: state } = renderHook(() => useTask(api, 'A'));
+    await waitFor(() => expect(release).toBeDefined());
+    expect(state.current.task).toBeNull();
+    await act(async () => release(result));
+    expect(state.current.task?.status).toBe('completed');
+    expect(state.current.result).toEqual(result);
+  });
+  it('retains known topology through partial network snapshots for the same task', async () => {
+    const api = client(async () => task('A', 'reviewing'));
+    const network = {
+      stations: ['A', 'B'].map((station_id) => ({
+        station_id, x: null, y: null, capacity_mbps: 100,
+      })),
+      links: [{ source_id: 'A', target_id: 'B', max_transfer_mbps: 25 }],
+    };
+    let calls = 0;
+    api.getResult = async () => ({
+      ...result, network: ++calls === 1 ? network : { ...network, links: [] },
+    });
+    const { result: state, unmount } = renderHook(() => useTask(api, 'A', 25));
+    await waitFor(() => expect(calls).toBeGreaterThan(1));
+    expect(state.current.result?.network?.links).toEqual(network.links);
+    unmount();
+  });
   it('retains a calculated map while the same task is reviewing a single role', async () => {
     const api = client(async () => task('A', 'reviewing'));
     const network = {

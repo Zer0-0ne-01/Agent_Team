@@ -23,8 +23,9 @@ export function NetworkMap({ real, stress, pending, stations, links, selected, o
   const columns = Math.max(1, Math.min(stations.length, 5));
   const rowCount = Math.ceil(stations.length / columns);
   const canvasHeight = (xs.length && ys.length) || rowCount <= 4 ? 330 : 120 + (rowCount - 1) * 80;
+  const sortedStations = [...stations].sort((a, b) => a.station_id.localeCompare(b.station_id, 'en'));
   const positions = new Map(
-    stations.map((station, i) => [
+    sortedStations.map((station, i) => [
       station.station_id,
       {
         x:
