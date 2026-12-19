@@ -17,7 +17,6 @@ if (-not $env:GIGACHAT_CREDENTIALS) {
     try { $env:GIGACHAT_CREDENTIALS = [System.Net.NetworkCredential]::new('', $secret).Password }
     finally { $secret.Dispose() }
 }
-$env:GIGACHAT_MODEL = 'GigaChat'
 $env:GIGACHAT_ANALYST_MODEL = $env:GIGACHAT_MODEL
 $env:GIGACHAT_DATA_ENGINEER_MODEL = $env:GIGACHAT_MODEL
 $env:GIGACHAT_ML_ENGINEER_MODEL = $env:GIGACHAT_MODEL
