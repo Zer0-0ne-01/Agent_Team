@@ -66,9 +66,10 @@ def test_site_llm_context(monkeypatch, fail):
             ("Data Engineer", "response Data Analyst"),
         ]
         if fail:
-            assert record["status"] == "completed_with_warnings" and len(seen) == 2
+            assert record["status"] == "completed_with_warnings" and len(seen) == 3
+            assert seen[2] == ("ML Engineer", "response Data Analyst")
             assert record["agent_statuses"]["llm_data_engineer"] == "failed"
-            assert record["agent_statuses"]["llm_ml_engineer"] == "skipped"
+            assert record["agent_statuses"]["llm_ml_engineer"] == "completed"
             assert "OpenRouter" in record["error"]
         else:
             assert seen[2] == ("ML Engineer", "response Data Engineer")
@@ -160,20 +161,20 @@ def test_free_model_failover(monkeypatch, role, failure):
                 200,
                 json={
                     "choices": [
-                        {"finish_reason": failure, "message": {"content": "{}"}}
+                        {"finish_reason": "length" if failure == "length" else "stop", "message": {"content": "{}"}}
                     ]
                 },
             )
-        content = [{"type": "text", "text": '{"recommendation":"Check timestamps"}'}]
+        content = [{"type": "text", "text": '{"recommendation":"Проверьте время"}'}]
         return httpx.Response(
             200, json={"choices": [{"message": {"content": content}}]}
         )
 
     assert (
         advise(role, TASK, "context", transport=httpx.MockTransport(reply), trace=trace)
-        == "Check timestamps"
+        == "Проверьте время"
     )
-    assert models[0] == "openrouter/free" and models[1].endswith(":free")
+    assert models[0].endswith(":free") and models[1].endswith(":free") and models[0] != models[1]
     assert [item["outcome"] for item in trace] == [failure, "validated"]
     assert "test-placeholder" not in str(trace)
 

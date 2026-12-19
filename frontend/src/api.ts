@@ -55,6 +55,12 @@ export function createApiClient(base = import.meta.env.VITE_API_BASE_URL || '/ap
   }
   return {
     mode: 'live',
+    retryAgent: async (id, role) =>
+      taskFromJson(
+        await request(`/tasks/${encodeURIComponent(id)}/agents/${encodeURIComponent(role)}/retry`, {
+          method: 'POST',
+        }),
+      ),
     getTask: async (id, signal) =>
       taskFromJson(await request(`/tasks/${encodeURIComponent(id)}`, { signal })),
     getResult: async (id, signal) =>
